@@ -1,0 +1,28 @@
+{
+    "into": {
+        "page.actions": [
+            {
+                "block": "cms.add",
+                "class": "Cosmos\\Backend\\UI\\Block\\Widget\\Button",
+                "args": {
+                    "label": {
+                        "$t": "Add block"
+                    },
+                    "variant": "primary",
+                    "route": "admin.cms-blocks.create"
+                }
+            }
+        ],
+        "content": [
+            {
+                "block": "cms.grid",
+                "class": "Cosmos\\Backend\\UI\\Block\\Widget\\Grid",
+                "args": {
+                    "grid": {
+                        "$object": "Cosmos\\Cms\\UI\\Grid\\BlocksGrid"
+                    }
+                }
+            }
+        ]
+    }
+}

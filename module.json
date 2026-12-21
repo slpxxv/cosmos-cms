@@ -1,0 +1,13 @@
+{
+    "name": "Cosmos_Cms",
+    "version": "1.0.0",
+    "description": "Pages and reusable content blocks.",
+    "sequence": [
+        "Cosmos_Theme",
+        "Cosmos_Backend",
+        "Cosmos_User",
+        "Cosmos_Media",
+        "Cosmos_UrlRewrite",
+        "Cosmos_Seo"
+    ]
+}

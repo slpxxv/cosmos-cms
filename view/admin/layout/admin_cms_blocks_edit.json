@@ -1,0 +1,53 @@
+{
+    "into": {
+        "page.actions": [
+            {
+                "block": "cms.back",
+                "class": "Cosmos\\Backend\\UI\\Block\\Widget\\Button",
+                "args": {
+                    "label": {
+                        "$t": "Back"
+                    },
+                    "variant": "ghost",
+                    "route": "admin.cms-blocks.index"
+                }
+            },
+            {
+                "block": "cms.delete",
+                "class": "Cosmos\\Backend\\UI\\Block\\Widget\\Button",
+                "args": {
+                    "label": {
+                        "$t": "Delete"
+                    },
+                    "variant": "danger",
+                    "method": "DELETE",
+                    "confirm": {
+                        "$t": "Delete this block? This cannot be undone."
+                    }
+                }
+            },
+            {
+                "block": "cms.save",
+                "class": "Cosmos\\Backend\\UI\\Block\\Widget\\Button",
+                "args": {
+                    "label": {
+                        "$t": "Save"
+                    },
+                    "variant": "primary",
+                    "form": "block-form"
+                }
+            }
+        ],
+        "content": [
+            {
+                "block": "cms.form",
+                "class": "Cosmos\\Backend\\UI\\Block\\Widget\\Form",
+                "args": {
+                    "form": {
+                        "$object": "Cosmos\\Cms\\UI\\Form\\BlockForm"
+                    }
+                }
+            }
+        ]
+    }
+}

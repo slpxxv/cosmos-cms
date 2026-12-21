@@ -1,0 +1,12 @@
+{
+    "into": {
+        "content": [
+            {
+                "block": "cms.page",
+                "class": "Cosmos\\Cms\\UI\\Block\\PageContent",
+                "template": "Cosmos_Cms::content",
+                "component": "Cosmos_Cms::Content"
+            }
+        ]
+    }
+}
