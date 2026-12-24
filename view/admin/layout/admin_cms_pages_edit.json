@@ -1,4 +1,15 @@
 {
+    "head": {
+        "css": [
+            "Cosmos_Cms::css/page.css"
+        ],
+        "scripts": [
+            {
+                "src": "Cosmos_Cms::js/page.js",
+                "defer": true
+            }
+        ]
+    },
     "into": {
         "page.actions": [
             {
@@ -51,16 +62,12 @@
         "content": [
             {
                 "block": "cms.form",
-                "class": "Cosmos\\Backend\\UI\\Block\\Widget\\Form",
+                "class": "Cosmos\\Cms\\UI\\Block\\PageEditor",
                 "args": {
                     "form": {
                         "$object": "Cosmos\\Cms\\UI\\Form\\PageForm"
                     }
                 }
-            },
-            {
-                "block": "cms.sections",
-                "class": "Cosmos\\Cms\\UI\\Block\\SectionList"
             }
         ]
     }

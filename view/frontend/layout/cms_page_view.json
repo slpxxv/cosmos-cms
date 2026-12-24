@@ -1,4 +1,9 @@
 {
+    "head": {
+        "css": [
+            "Cosmos_Cms::css/elements.css"
+        ]
+    },
     "into": {
         "content": [
             {

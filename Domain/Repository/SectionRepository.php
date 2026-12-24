@@ -8,12 +8,9 @@ use Cosmos\Cms\Domain\Model\Section;
 
 interface SectionRepository
 {
-    public function find(int $id): ?Section;
-
-    /** @return list<Section> in the order of the page */
+    /** @return list<Section> the top level of the page, with children */
     public function forPage(int $pageId): array;
 
-    public function save(Section $section): Section;
-
-    public function delete(int $id): void;
+    /** @param list<Section> $sections */
+    public function replace(int $pageId, array $sections): void;
 }

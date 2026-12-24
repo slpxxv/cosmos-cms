@@ -14,7 +14,7 @@ interface PageRepository
 
     /**
      * @param  list<int>  $ids
-     * @return list<int> those that are published
+     * @return list<int> those that are published and may be listed in search results
      */
     public function activeIds(array $ids): array;
 

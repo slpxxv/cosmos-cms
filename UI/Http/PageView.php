@@ -16,19 +16,28 @@ use Cosmos\Framework\View\Result\Page as Result;
  */
 final class PageView
 {
-    public static function make(Page $page): Result
+    /** @param list<Section>|null $sections instead of the saved ones */
+    public static function make(Page $page, ?array $sections = null): Result
     {
-        $sections = array_values(array_filter(
+        $sections ??= array_values(array_filter(
             app(SectionRepository::class)->forPage((int) $page->id()),
             fn (Section $section) => $section->isActive(),
         ));
 
-        return Result::make('cms_page_view', 'cms_page_view_'.str_replace('/', '_', $page->identifier()))
+        $handles = ['cms_page_view', 'cms_page_view_'.str_replace('/', '_', $page->identifier())];
+        if ($page->layout() !== '') {
+            $handles[] = 'cms_page_layout_'.$page->layout();
+        }
+
+        return Result::make(...$handles)
             ->title($page->metaTitle() ?: $page->title())
             ->with(['page' => $page, 'sections' => $sections])
             ->tap(function (Layout $layout) use ($page): void {
                 if ($page->metaDescription() !== '') {
                     $layout->head()->meta['description'] = $page->metaDescription();
+                }
+                if (! $page->isIndexed()) {
+                    $layout->head()->meta['robots'] = 'noindex, follow';
                 }
             })
             ->tag("cms_pages:{$page->id()}")

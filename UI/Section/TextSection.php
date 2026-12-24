@@ -23,12 +23,17 @@ final class TextSection extends SectionType
         return 'Cosmos_Cms::section/text';
     }
 
+    public function defaults(): array
+    {
+        return ['content' => '<p>'.__('Write something here.').'</p>', 'align' => 'left'];
+    }
+
     public function fields(): array
     {
         return [
-            FormField::make('heading', __('Heading'))->rules(['nullable', 'string', 'max:191']),
-            FormField::make('content', __('Content'))->type('textarea')->rules(['nullable', 'string'])
-                ->comment(__('HTML. Insert a block with {{block code}}.')),
+            FormField::make('content', __('Content'))->type('richtext')->rules(['nullable', 'string'])
+                ->comment(__('Insert a block with {{block code}}.')),
+            FormField::make('align', __('Alignment'))->type('select', ['left' => __('Left'), 'center' => __('Centre'), 'right' => __('Right')]),
         ];
     }
 }

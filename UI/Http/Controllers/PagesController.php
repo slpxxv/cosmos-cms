@@ -65,7 +65,7 @@ final readonly class PagesController
 
     private function page(?int $id): Page
     {
-        return AdminPage::make('admin_cms_pages_edit', $id === null ? __('New page') : __('Edit page'), self::MENU)
+        return AdminPage::make('admin_cms_pages_edit', $id === null ? __('New page') : (string) $this->records->find($id)?->title(), self::MENU)
             ->tap(function (Layout $layout) use ($id): void {
                 $layout->getBlock('cms.form')?->setData([
                     'record_id' => $id,
@@ -73,13 +73,12 @@ final readonly class PagesController
                     'method' => $id === null ? 'POST' : 'PUT',
                 ]);
                 if ($id === null) {
-                    foreach (['cms.delete', 'cms.view', 'cms.sections'] as $name) {
+                    foreach (['cms.delete', 'cms.view'] as $name) {
                         $layout->structure()->remove($name);
                     }
 
                     return;
                 }
-                $layout->getBlock('cms.sections')?->setData('page_id', $id);
                 $page = $this->records->find($id);
                 $page?->isActive()
                     ? $layout->getBlock('cms.view')?->setData('url', url($page->isHome() ? '/' : $page->identifier()))

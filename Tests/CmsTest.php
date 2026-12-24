@@ -6,7 +6,10 @@ namespace Cosmos\Cms\Tests;
 
 use Cosmos\Cms\Application\Service\SaveBlock;
 use Cosmos\Cms\Application\Service\SavePage;
+use Cosmos\Cms\Application\Service\SaveSections;
 use Cosmos\Cms\Infrastructure\Persistence\PageRecord;
+use Cosmos\Cms\Infrastructure\Persistence\SectionRecord;
+use Cosmos\Cms\UI\Section\VideoSection;
 use Cosmos\Framework\Testing\TestCase;
 use Cosmos\Framework\View\Area;
 use Cosmos\Framework\View\DesignContext;
@@ -57,42 +60,83 @@ final class CmsTest extends TestCase
         $this->get('/sitemap.xml')->assertDontSee('draft');
     }
 
-    public function test_a_page_is_built_from_sections(): void
+    public function test_the_builder_saves_and_publishes_a_page(): void
     {
-        $user = $this->app->make(SaveAdminUser::class)->handle(new AdminUserData(null, 'Root', 'root@example.com', 1, true, 'password123'));
-        $admin = AdminUserRecord::findOrFail($user->id);
+        $url = '/admin/cms-pages/1/builder';
         $this->get('/')->assertHeader('X-Cosmos-Cache', 'MISS');
-        $this->post('/admin/cms-pages/1/sections?type=text', $this->section('First'))->assertRedirect('/admin/login');
+        $this->putJson($url, [])->assertUnauthorized();
 
-        $this->actingAs($admin, 'admin');
-        $this->get('/admin/cms-pages/1/edit')->assertOk()->assertSee('This page has no sections yet.');
-        $this->get('/admin/cms-pages/1/sections/create?type=text')->assertOk();
-        $this->get('/admin/cms-pages/1/sections/create?type=unknown')->assertNotFound();
+        $user = $this->app->make(SaveAdminUser::class)->handle(new AdminUserData(null, 'Root', 'root@example.com', 1, true, 'password123'));
+        $this->actingAs(AdminUserRecord::findOrFail($user->id), 'admin');
+        $this->get($url)->assertOk()->assertSee('pb-data', false);
+        $this->get('/admin/cms-pages/99/builder')->assertNotFound();
+        $this->getJson("{$url}/media")->assertOk()->assertExactJson([]);
 
-        $this->post('/admin/cms-pages/1/sections?type=text', $this->section('First'))->assertRedirect('/admin/cms-pages/1/sections/1/edit');
-        $this->post('/admin/cms-pages/1/sections?type=text', $this->section('Second'))->assertRedirect('/admin/cms-pages/1/sections/2/edit');
-        $this->get('/admin/cms-pages/1/sections/2/edit')->assertOk()->assertSee('second');
-        $this->post('/admin/cms-pages/1/sections?type=text', $this->section('First'));
-        $this->post('/admin/cms-pages/1/sections?type=text', ['section_anchor' => 'No spaces'] + $this->section('Third'));
-        $this->assertDatabaseCount('cms_sections', 2);
+        $empty = SaveSections::revision([]);
+        $nodes = [
+            $this->node('heading', 'first', ['text' => 'First <b>', 'level' => 'h2', 'unknown' => 'x']),
+            $this->node('row', 'columns', ['layout' => '1-1', 'gap' => 'small', 'padding' => 'none', 'background' => '#112233'], [
+                ['column' => 1] + $this->node('text', 'right', ['content' => '<i>Right</i>']),
+                ['column' => 0] + $this->node('button', 'left', ['label' => 'Left', 'link' => '/left']),
+                ['active' => false] + $this->node('text', 'secret', ['content' => 'Hidden text']),
+            ]),
+        ];
 
-        $this->storefront()->assertSeeInOrder(['id="first"', '<h2>First &lt;b&gt;</h2>', '<i>First</i>', 'id="second"'], false);
-        $this->post('/admin/cms-pages/1/sections/2/move/up')->assertRedirect('/admin/cms-pages/1/edit#sections');
-        $this->storefront()->assertSeeInOrder(['id="second"', 'id="first"'], false);
-        $this->post('/admin/cms-pages/1/sections/2/toggle')->assertRedirect();
-        $this->storefront()->assertDontSee('id="second"', false);
+        $this->postJson("{$url}/preview", ['nodes' => $nodes])->assertOk()
+            ->assertSee('data-cms-id="first"', false)->assertSee('data-cms-column="1"', false)->assertDontSee('Hidden text');
+        $this->assertDatabaseCount('cms_sections', 0);
 
-        $this->put('/admin/cms-pages/1/sections/1', $this->section('Changed'))->assertRedirect();
+        $revision = $this->putJson($url, ['revision' => $empty, 'nodes' => $nodes])->assertOk()->json('revision');
+        $this->assertDatabaseCount('cms_sections', 5);
+        $this->assertStringNotContainsString('unknown', (string) SectionRecord::query()->where('anchor', 'first')->value('data->unknown'));
+        $this->putJson($url, ['revision' => $empty, 'nodes' => []])->assertConflict();
+
+        $this->storefront()->assertSeeInOrder(['id="first"', 'First &lt;b&gt;</h2>', 'background:#112233', 'href="/left"', '<i>Right</i>'], false)
+            ->assertDontSee('Hidden text')->assertDontSee('data-cms-', false);
         $this->app->make('auth')->guard('admin')->logout();
-        $this->storefront()->assertHeader('X-Cosmos-Cache', 'MISS')->assertSee('id="changed"', false);
+        $this->storefront()->assertHeader('X-Cosmos-Cache', 'MISS');
         $this->storefront()->assertHeader('X-Cosmos-Cache', 'HIT');
 
-        $this->actingAs($admin, 'admin');
-        $other = $this->app->make(SavePage::class)->handle(null, ['title' => 'Other', 'identifier' => 'other', 'content' => '']);
-        $this->delete("/admin/cms-pages/{$other->id()}/sections/1")->assertNotFound();
-        $this->delete('/admin/cms-pages/1/sections/1')->assertRedirect();
-        $this->app->make('auth')->guard('admin')->logout();
-        $this->storefront()->assertDontSee('id="changed"', false);
+        $this->app->make(SaveSections::class)->handle(1, [], $revision);
+        $this->storefront()->assertHeader('X-Cosmos-Cache', 'MISS')->assertDontSee('id="first"', false);
+    }
+
+    public function test_the_builder_refuses_wrong_elements(): void
+    {
+        $user = $this->app->make(SaveAdminUser::class)->handle(new AdminUserData(null, 'Root', 'root@example.com', 1, true, 'password123'));
+        $this->actingAs(AdminUserRecord::findOrFail($user->id), 'admin');
+        $save = fn (array ...$nodes) => $this->putJson('/admin/cms-pages/1/builder', ['revision' => SaveSections::revision([]), 'nodes' => $nodes])->assertUnprocessable();
+        $row = ['layout' => '1', 'gap' => 'none', 'padding' => 'none'];
+
+        $save($this->node('button', 'a', ['label' => 'A', 'link' => 'javascript:alert(1)']))->assertJsonValidationErrorFor('a.link');
+        $save($this->node('heading', 'a', ['text' => '', 'level' => 'h1']))->assertJsonValidationErrors(['a.text', 'a.level']);
+        $save($this->node('image', 'a', ['media_id' => '7']))->assertJsonValidationErrorFor('a.media_id');
+        $save($this->node('row', 'a', ['background' => 'red;x:y'] + $row))->assertJsonValidationErrorFor('a.background');
+        $save($this->node('row', 'a', $row, [$this->node('row', 'b', $row)]))->assertJsonValidationErrorFor('b.type');
+        $save($this->node('missing', 'a', []))->assertJsonValidationErrorFor('a.type');
+        $save($this->node('divider', 'a', []), $this->node('divider', 'a', []));
+        $save($this->node('divider', 'No spaces', []));
+        $this->assertDatabaseCount('cms_sections', 0);
+    }
+
+    public function test_a_page_can_stay_out_of_search_results_and_change_its_layout(): void
+    {
+        $pages = $this->app->make(SavePage::class);
+        $page = $pages->handle(null, ['title' => 'Landing', 'identifier' => 'landing', 'content' => 'x']);
+        $this->get('/landing')->assertSee('page-header', false)->assertDontSee('noindex');
+        $this->get('/sitemap.xml')->assertSee('/landing</loc>', false);
+
+        $pages->handle($page->id(), ['title' => 'Landing', 'identifier' => 'landing', 'content' => 'x', 'is_indexed' => false, 'layout' => 'empty']);
+        $this->get('/landing')->assertOk()->assertSee('<meta name="robots" content="noindex, follow">', false)->assertDontSee('page-header', false);
+        $this->get('/sitemap.xml')->assertDontSee('landing');
+    }
+
+    public function test_video_addresses(): void
+    {
+        $this->assertSame('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ', VideoSection::source('https://www.youtube.com/watch?t=1&v=dQw4w9WgXcQ')['src']);
+        $this->assertSame('https://player.vimeo.com/video/123?dnt=1', VideoSection::source('https://vimeo.com/123')['src']);
+        $this->assertSame('file', VideoSection::source('https://example.com/a.mp4')['kind']);
+        $this->assertNull(VideoSection::source('https://example.com/page'));
     }
 
     private function storefront(): TestResponse
@@ -104,13 +148,14 @@ final class CmsTest extends TestCase
         return $this->get('/');
     }
 
-    /** @return array<string, mixed> */
-    private function section(string $name): array
+    /**
+     * @param  array<string, string>  $data
+     * @param  list<array<string, mixed>>  $children
+     * @return array<string, mixed>
+     */
+    private function node(string $type, string $anchor, array $data, array $children = []): array
     {
-        return [
-            'section_name' => $name, 'section_anchor' => strtolower($name), 'section_active' => 1,
-            'heading' => "{$name} <b>", 'content' => "<i>{$name}</i>",
-        ];
+        return ['uid' => $anchor, 'type' => $type, 'name' => $anchor, 'anchor' => $anchor, 'data' => $data, 'children' => $children];
     }
 
     public function test_administration(): void
@@ -124,10 +169,12 @@ final class CmsTest extends TestCase
             $this->get($url)->assertOk();
         }
 
-        $this->post('/admin/cms-pages', ['title' => 'Terms', 'identifier' => 'terms', 'content' => 'T', 'is_active' => 1])->assertRedirect();
-        $this->assertDatabaseHas('cms_pages', ['identifier' => 'terms']);
+        $this->post('/admin/cms-pages', ['title' => 'Terms', 'identifier' => 'terms', 'content' => 'T', 'is_active' => 1, 'is_indexed' => 0, 'layout' => 'empty'])->assertRedirect();
+        $this->assertDatabaseHas('cms_pages', ['identifier' => 'terms', 'is_indexed' => false, 'layout' => 'empty']);
+        $this->get('/admin/cms-pages/1/edit')->assertSeeInOrder(['General', 'Content', 'Edit with Page Builder', 'Search engine optimization', 'Design']);
+        $this->post('/admin/cms-pages', ['title' => 'Bad', 'identifier' => 'bad', 'is_active' => 1, 'is_indexed' => 1, 'layout' => 'missing'])->assertSessionHasErrors('layout');
         // Addresses of the application are taken, and nothing is half saved.
-        $this->post('/admin/cms-pages', ['title' => 'X', 'identifier' => 'admin/login', 'content' => '', 'is_active' => 1])->assertRedirect();
+        $this->post('/admin/cms-pages', ['title' => 'X', 'identifier' => 'admin/login', 'content' => '', 'is_active' => 1, 'is_indexed' => 1])->assertRedirect();
         $this->assertDatabaseMissing('cms_pages', ['identifier' => 'admin/login']);
 
         $this->post('/admin/cms-blocks', ['title' => 'Promo', 'code' => 'promo', 'content' => 'P', 'is_active' => 1])->assertRedirect();

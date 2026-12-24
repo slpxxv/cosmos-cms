@@ -1,0 +1,31 @@
+{
+    "layout": "admin-empty",
+    "head": {
+        "css": [
+            "Cosmos_Cms::css/builder.css"
+        ],
+        "scripts": [
+            {
+                "src": "Cosmos_Cms::js/builder.js",
+                "defer": true
+            }
+        ],
+        "remove": [
+            "Cosmos_Backend::js/admin.js"
+        ]
+    },
+    "into": {
+        "content": [
+            {
+                "block": "cms.builder",
+                "class": "Cosmos\\Cms\\UI\\Block\\Builder"
+            }
+        ]
+    },
+    "remove": [
+        "icons",
+        "confirm.dialog",
+        "palette",
+        "unsaved.bar"
+    ]
+}

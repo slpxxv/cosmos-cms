@@ -6,58 +6,38 @@ namespace Cosmos\Cms\Domain\Model;
 
 use Cosmos\Cms\Domain\Exception\InvalidContent;
 
-final class Section
+final readonly class Section
 {
-    /** @param array<string, mixed> $data */
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  int  $column  the column of the parent that holds this section
+     * @param  list<Section>  $children
+     */
     public function __construct(
-        private readonly ?int $id,
-        private readonly int $pageId,
-        private readonly string $type,
+        private string $type,
         private string $name,
         private string $anchor,
-        private array $data,
-        private int $position = 0,
+        private array $data = [],
         private bool $active = true,
-    ) {
-        $this->update($name, $anchor, $data, $active);
-    }
+        private int $column = 0,
+        private array $children = [],
+    ) {}
 
-    /** @param array<string, mixed> $data */
-    public function update(string $name, string $anchor, array $data, bool $active): void
+    /** @throws InvalidContent */
+    public function assertValid(): void
     {
-        $name = trim($name);
-        $anchor = trim($anchor, " #\t\n");
-        if ($name === '' || mb_strlen($name) > 191) {
-            throw new InvalidContent('A section needs a name of up to 191 characters.');
+        if (trim($this->name) === '' || mb_strlen($this->name) > 191) {
+            throw new InvalidContent('An element needs a name of up to 191 characters.');
         }
-        if (preg_match('/^[a-z][a-z0-9_-]{0,63}$/', $anchor) !== 1) {
-            throw new InvalidContent('The anchor starts with a letter and may contain lower-case letters, digits, "_" and "-".');
+        if (preg_match('/^[a-z][a-z0-9_-]{0,63}$/', $this->anchor) !== 1) {
+            throw new InvalidContent(sprintf('%s: the anchor starts with a letter and may contain lower-case letters, digits, "_" and "-".', $this->name));
         }
-
-        $this->name = $name;
-        $this->anchor = $anchor;
-        $this->data = $data;
-        $this->active = $active;
-    }
-
-    public function placeAt(int $position): void
-    {
-        $this->position = $position;
-    }
-
-    public function activate(bool $active): void
-    {
-        $this->active = $active;
-    }
-
-    public function id(): ?int
-    {
-        return $this->id;
-    }
-
-    public function pageId(): int
-    {
-        return $this->pageId;
+        if ($this->column < 0 || $this->column > 11) {
+            throw new InvalidContent(sprintf('%s: wrong column.', $this->name));
+        }
+        foreach ($this->children as $child) {
+            $child->assertValid();
+        }
     }
 
     public function type(): string
@@ -94,37 +74,31 @@ final class Section
         return array_values(array_filter(array_map('trim', explode("\n", $this->text($key))), fn (string $line) => $line !== ''));
     }
 
-    public function position(): int
-    {
-        return $this->position;
-    }
-
     public function isActive(): bool
     {
         return $this->active;
     }
 
+    public function column(): int
+    {
+        return $this->column;
+    }
+
+    /** @return list<Section> */
+    public function children(): array
+    {
+        return $this->children;
+    }
+
     /** @return array<string, mixed> */
     public function snapshot(): array
     {
+        $data = $this->data;
+        ksort($data);
+
         return [
-            'id' => $this->id, 'page_id' => $this->pageId, 'type' => $this->type, 'name' => $this->name, 'anchor' => $this->anchor,
-            'data' => $this->data, 'position' => $this->position, 'is_active' => $this->active,
+            'type' => $this->type, 'name' => $this->name, 'anchor' => $this->anchor, 'data' => $data, 'is_active' => $this->active,
+            'column' => $this->column, 'children' => array_map(fn (Section $child) => $child->snapshot(), $this->children),
         ];
-    }
-
-    /** @param array<string, mixed> $data */
-    public static function fromSnapshot(array $data): self
-    {
-        $reflection = new \ReflectionClass(self::class);
-        $section = $reflection->newInstanceWithoutConstructor();
-        foreach ([
-            'id' => $data['id'], 'pageId' => $data['page_id'], 'type' => $data['type'], 'name' => $data['name'], 'anchor' => $data['anchor'],
-            'data' => $data['data'], 'position' => $data['position'], 'active' => $data['is_active'],
-        ] as $property => $value) {
-            $reflection->getProperty($property)->setValue($section, $value);
-        }
-
-        return $section;
     }
 }

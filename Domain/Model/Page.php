@@ -19,11 +19,13 @@ final class Page
         private string $metaTitle = '',
         private string $metaDescription = '',
         private bool $active = true,
+        private bool $indexed = true,
+        private string $layout = '',
     ) {
-        $this->update($title, $identifier, $content, $metaTitle, $metaDescription, $active);
+        $this->update($title, $identifier, $content, $metaTitle, $metaDescription, $active, $indexed, $layout);
     }
 
-    public function update(string $title, string $identifier, string $content, string $metaTitle, string $metaDescription, bool $active): void
+    public function update(string $title, string $identifier, string $content, string $metaTitle, string $metaDescription, bool $active, bool $indexed = true, string $layout = ''): void
     {
         $title = trim($title);
         $identifier = mb_strtolower(trim($identifier, " /\t\n"));
@@ -32,6 +34,9 @@ final class Page
         }
         if (preg_match('#^[\p{L}\p{N}._-]+(/[\p{L}\p{N}._-]+)*$#u', $identifier) !== 1 || mb_strlen($identifier) > 191) {
             throw new InvalidContent('The address may contain letters, digits, ".", "_", "-" and "/".');
+        }
+        if (preg_match('/^[a-z0-9-]{0,32}$/', $layout) !== 1) {
+            throw new InvalidContent('Unknown page layout.');
         }
         if (isset($this->identifier) && $this->identifier === self::HOME && $identifier !== self::HOME) {
             throw new InvalidContent('The address of the home page cannot change.');
@@ -43,6 +48,8 @@ final class Page
         $this->metaTitle = trim($metaTitle);
         $this->metaDescription = trim($metaDescription);
         $this->active = $active;
+        $this->indexed = $indexed;
+        $this->layout = $layout;
     }
 
     public function id(): ?int
@@ -80,6 +87,18 @@ final class Page
         return $this->active;
     }
 
+    /** May appear in search results and the sitemap. */
+    public function isIndexed(): bool
+    {
+        return $this->indexed;
+    }
+
+    /** Name of the page layout; '' leaves it to the theme. */
+    public function layout(): string
+    {
+        return $this->layout;
+    }
+
     public function isHome(): bool
     {
         return $this->identifier === self::HOME;
@@ -91,6 +110,7 @@ final class Page
         return [
             'id' => $this->id, 'title' => $this->title, 'identifier' => $this->identifier, 'content' => $this->content,
             'meta_title' => $this->metaTitle, 'meta_description' => $this->metaDescription, 'is_active' => $this->active,
+            'is_indexed' => $this->indexed, 'layout' => $this->layout,
         ];
     }
 
@@ -102,6 +122,7 @@ final class Page
         foreach ([
             'id' => $data['id'], 'title' => $data['title'], 'identifier' => $data['identifier'], 'content' => $data['content'],
             'metaTitle' => $data['meta_title'], 'metaDescription' => $data['meta_description'], 'active' => $data['is_active'],
+            'indexed' => $data['is_indexed'], 'layout' => $data['layout'],
         ] as $property => $value) {
             $reflection->getProperty($property)->setValue($page, $value);
         }

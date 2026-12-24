@@ -6,42 +6,54 @@ namespace Cosmos\Cms\Infrastructure\Persistence;
 
 use Cosmos\Cms\Domain\Model\Section;
 use Cosmos\Cms\Domain\Repository\SectionRepository;
+use Cosmos\Framework\Cache\CacheManager;
+use Illuminate\Database\ConnectionInterface;
 
-final class EloquentSectionRepository implements SectionRepository
+final readonly class EloquentSectionRepository implements SectionRepository
 {
-    public function find(int $id): ?Section
-    {
-        $record = SectionRecord::query()->find($id);
-
-        return $record === null ? null : $this->toDomain($record);
-    }
+    public function __construct(private CacheManager $cache, private ConnectionInterface $db) {}
 
     public function forPage(int $pageId): array
     {
-        return SectionRecord::query()->where('page_id', $pageId)->orderBy('position')->orderBy('id')->get()
-            ->map(fn (SectionRecord $record) => $this->toDomain($record))->values()->all();
+        $children = [];
+        foreach (SectionRecord::query()->where('page_id', $pageId)->orderBy('position')->orderBy('id')->get() as $record) {
+            $children[(int) $record->parent_id][] = $record;
+        }
+
+        return $this->build($children, 0);
     }
 
-    public function save(Section $section): Section
+    public function replace(int $pageId, array $sections): void
     {
-        $record = $section->id() === null ? new SectionRecord : SectionRecord::query()->findOrFail($section->id());
-        $data = $section->snapshot();
-        unset($data['id']);
-        $record->fill($data)->save();
-
-        return $this->toDomain($record);
+        $this->db->transaction(function () use ($pageId, $sections): void {
+            SectionRecord::query()->where('page_id', $pageId)->delete();
+            $this->insert($pageId, null, $sections);
+            $this->db->afterCommit(fn () => $this->cache->flushTags("cms_pages:{$pageId}"));
+        });
     }
 
-    public function delete(int $id): void
+    /** @param list<Section> $sections */
+    private function insert(int $pageId, ?int $parentId, array $sections): void
     {
-        SectionRecord::query()->find($id)?->delete();
+        foreach ($sections as $position => $section) {
+            $record = SectionRecord::query()->create([
+                'page_id' => $pageId, 'parent_id' => $parentId, 'column_index' => $section->column(), 'position' => $position + 1,
+                'type' => $section->type(), 'name' => $section->name(), 'anchor' => $section->anchor(),
+                'data' => $section->data(), 'is_active' => $section->isActive(),
+            ]);
+            $this->insert($pageId, (int) $record->id, $section->children());
+        }
     }
 
-    private function toDomain(SectionRecord $record): Section
+    /**
+     * @param  array<int, list<SectionRecord>>  $children
+     * @return list<Section>
+     */
+    private function build(array $children, int $parentId): array
     {
-        return Section::fromSnapshot([
-            'id' => $record->id, 'page_id' => $record->page_id, 'type' => $record->type, 'name' => $record->name, 'anchor' => $record->anchor,
-            'data' => (array) $record->data, 'position' => $record->position, 'is_active' => $record->is_active,
-        ]);
+        return array_map(fn (SectionRecord $record) => new Section(
+            $record->type, $record->name, $record->anchor, (array) $record->data, $record->is_active, (int) $record->column_index,
+            $this->build($children, (int) $record->id),
+        ), $children[$parentId] ?? []);
     }
 }

@@ -18,12 +18,13 @@ final readonly class SavePage
         private ConnectionInterface $db,
     ) {}
 
-    /** @param array<string, mixed> $data title, identifier, content, meta_title, meta_description, is_active */
+    /** @param array<string, mixed> $data title, identifier, content, meta_title, meta_description, is_active, is_indexed, layout */
     public function handle(?int $id, array $data): Page
     {
         $values = [
             (string) $data['title'], (string) $data['identifier'], (string) ($data['content'] ?? ''),
             (string) ($data['meta_title'] ?? ''), (string) ($data['meta_description'] ?? ''), (bool) ($data['is_active'] ?? true),
+            (bool) ($data['is_indexed'] ?? true), (string) ($data['layout'] ?? ''),
         ];
 
         return $this->db->transaction(function () use ($id, $values): Page {
