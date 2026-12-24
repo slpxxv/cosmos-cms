@@ -72,7 +72,19 @@ final readonly class PagesController
                     'action' => $id === null ? route('admin.cms-pages.store') : route('admin.cms-pages.update', $id),
                     'method' => $id === null ? 'POST' : 'PUT',
                 ]);
-                $id === null
+                if ($id === null) {
+                    foreach (['cms.delete', 'cms.view', 'cms.sections'] as $name) {
+                        $layout->structure()->remove($name);
+                    }
+
+                    return;
+                }
+                $layout->getBlock('cms.sections')?->setData('page_id', $id);
+                $page = $this->records->find($id);
+                $page?->isActive()
+                    ? $layout->getBlock('cms.view')?->setData('url', url($page->isHome() ? '/' : $page->identifier()))
+                    : $layout->structure()->remove('cms.view');
+                $page?->isHome()
                     ? $layout->structure()->remove('cms.delete')
                     : $layout->getBlock('cms.delete')?->setData('url', route('admin.cms-pages.destroy', $id));
             });

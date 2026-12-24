@@ -8,10 +8,13 @@ use Cosmos\Cms\Application\Service\SaveBlock;
 use Cosmos\Cms\Application\Service\SavePage;
 use Cosmos\Cms\Infrastructure\Persistence\PageRecord;
 use Cosmos\Framework\Testing\TestCase;
+use Cosmos\Framework\View\Area;
+use Cosmos\Framework\View\DesignContext;
 use Cosmos\User\Application\Service\AdminUserData;
 use Cosmos\User\Application\Service\SaveAdminUser;
 use Cosmos\User\Infrastructure\Persistence\AdminUserRecord;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
 
 final class CmsTest extends TestCase
 {
@@ -52,6 +55,62 @@ final class CmsTest extends TestCase
 
         $this->get('/draft')->assertNotFound();
         $this->get('/sitemap.xml')->assertDontSee('draft');
+    }
+
+    public function test_a_page_is_built_from_sections(): void
+    {
+        $user = $this->app->make(SaveAdminUser::class)->handle(new AdminUserData(null, 'Root', 'root@example.com', 1, true, 'password123'));
+        $admin = AdminUserRecord::findOrFail($user->id);
+        $this->get('/')->assertHeader('X-Cosmos-Cache', 'MISS');
+        $this->post('/admin/cms-pages/1/sections?type=text', $this->section('First'))->assertRedirect('/admin/login');
+
+        $this->actingAs($admin, 'admin');
+        $this->get('/admin/cms-pages/1/edit')->assertOk()->assertSee('This page has no sections yet.');
+        $this->get('/admin/cms-pages/1/sections/create?type=text')->assertOk();
+        $this->get('/admin/cms-pages/1/sections/create?type=unknown')->assertNotFound();
+
+        $this->post('/admin/cms-pages/1/sections?type=text', $this->section('First'))->assertRedirect('/admin/cms-pages/1/sections/1/edit');
+        $this->post('/admin/cms-pages/1/sections?type=text', $this->section('Second'))->assertRedirect('/admin/cms-pages/1/sections/2/edit');
+        $this->get('/admin/cms-pages/1/sections/2/edit')->assertOk()->assertSee('second');
+        $this->post('/admin/cms-pages/1/sections?type=text', $this->section('First'));
+        $this->post('/admin/cms-pages/1/sections?type=text', ['section_anchor' => 'No spaces'] + $this->section('Third'));
+        $this->assertDatabaseCount('cms_sections', 2);
+
+        $this->storefront()->assertSeeInOrder(['id="first"', '<h2>First &lt;b&gt;</h2>', '<i>First</i>', 'id="second"'], false);
+        $this->post('/admin/cms-pages/1/sections/2/move/up')->assertRedirect('/admin/cms-pages/1/edit#sections');
+        $this->storefront()->assertSeeInOrder(['id="second"', 'id="first"'], false);
+        $this->post('/admin/cms-pages/1/sections/2/toggle')->assertRedirect();
+        $this->storefront()->assertDontSee('id="second"', false);
+
+        $this->put('/admin/cms-pages/1/sections/1', $this->section('Changed'))->assertRedirect();
+        $this->app->make('auth')->guard('admin')->logout();
+        $this->storefront()->assertHeader('X-Cosmos-Cache', 'MISS')->assertSee('id="changed"', false);
+        $this->storefront()->assertHeader('X-Cosmos-Cache', 'HIT');
+
+        $this->actingAs($admin, 'admin');
+        $other = $this->app->make(SavePage::class)->handle(null, ['title' => 'Other', 'identifier' => 'other', 'content' => '']);
+        $this->delete("/admin/cms-pages/{$other->id()}/sections/1")->assertNotFound();
+        $this->delete('/admin/cms-pages/1/sections/1')->assertRedirect();
+        $this->app->make('auth')->guard('admin')->logout();
+        $this->storefront()->assertDontSee('id="changed"', false);
+    }
+
+    private function storefront(): TestResponse
+    {
+        // The area is chosen once per process; the previous request was in the administration.
+        $design = $this->app->make(DesignContext::class);
+        $design->setArea(Area::Frontend);
+
+        return $this->get('/');
+    }
+
+    /** @return array<string, mixed> */
+    private function section(string $name): array
+    {
+        return [
+            'section_name' => $name, 'section_anchor' => strtolower($name), 'section_active' => 1,
+            'heading' => "{$name} <b>", 'content' => "<i>{$name}</i>",
+        ];
     }
 
     public function test_administration(): void

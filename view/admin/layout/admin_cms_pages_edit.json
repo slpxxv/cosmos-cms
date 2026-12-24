@@ -13,6 +13,16 @@
                 }
             },
             {
+                "block": "cms.view",
+                "class": "Cosmos\\Backend\\UI\\Block\\Widget\\Button",
+                "args": {
+                    "label": {
+                        "$t": "View page"
+                    },
+                    "variant": "ghost"
+                }
+            },
+            {
                 "block": "cms.delete",
                 "class": "Cosmos\\Backend\\UI\\Block\\Widget\\Button",
                 "args": {
@@ -47,6 +57,10 @@
                         "$object": "Cosmos\\Cms\\UI\\Form\\PageForm"
                     }
                 }
+            },
+            {
+                "block": "cms.sections",
+                "class": "Cosmos\\Cms\\UI\\Block\\SectionList"
             }
         ]
     }
