@@ -3,7 +3,7 @@
     "name": "slpxxv/cosmos-cms",
     "type": "cosmos-module",
     "description": "CMS pages and blocks for Cosmos.",
-    "license": "proprietary",
+    "license": "MIT",
     "require": {
         "php": "^8.4",
         "slpxxv/cosmos-framework": "^0.1"

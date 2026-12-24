@@ -56,3 +56,7 @@ Typy pól: `text`, `textarea`, `richtext`, `code`, `number`, `email`, `color`, `
 **Treść to HTML wypisywany bez filtrowania** (także `<script>`). Uprawnienia *CMS pages* i *CMS blocks* dawaj tylko zaufanym osobom.
 
 Testy: `composer install && composer check`.
+
+## Licencja
+
+MIT, zobacz [LICENSE.md](LICENSE.md).
