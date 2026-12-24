@@ -17,7 +17,7 @@ final class PageRecord extends Model
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean'];
+        return ['is_active' => 'boolean', 'is_indexed' => 'boolean'];
     }
 
     public function pageCacheTags(): array

@@ -1,4 +1,15 @@
 {
+    "head": {
+        "css": [
+            "Cosmos_Cms::css/elements.css"
+        ],
+        "scripts": [
+            {
+                "src": "Cosmos_Cms::js/elements.js",
+                "defer": true
+            }
+        ]
+    },
     "into": {
         "content": [
             {
@@ -6,6 +17,10 @@
                 "class": "Cosmos\\Cms\\UI\\Block\\PageContent",
                 "template": "Cosmos_Cms::content",
                 "component": "Cosmos_Cms::Content"
+            },
+            {
+                "block": "cms.sections",
+                "class": "Cosmos\\Cms\\UI\\Block\\PageSections"
             }
         ]
     }

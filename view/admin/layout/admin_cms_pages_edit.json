@@ -1,12 +1,38 @@
 {
+    "head": {
+        "css": [
+            "Cosmos_Cms::css/page.css",
+            "Cosmos_Cms::css/builder.css"
+        ],
+        "scripts": [
+            {
+                "src": "Cosmos_Cms::js/builder.js",
+                "defer": true
+            },
+            {
+                "src": "Cosmos_Cms::js/page.js",
+                "defer": true
+            }
+        ]
+    },
     "into": {
         "page.actions": [
+            {
+                "block": "cms.view",
+                "class": "Cosmos\\Backend\\UI\\Block\\Widget\\Button",
+                "args": {
+                    "label": {
+                        "$t": "View page"
+                    },
+                    "variant": "ghost"
+                }
+            },
             {
                 "block": "cms.back",
                 "class": "Cosmos\\Backend\\UI\\Block\\Widget\\Button",
                 "args": {
                     "label": {
-                        "$t": "Back"
+                        "$t": "\u2190 Back"
                     },
                     "variant": "ghost",
                     "route": "admin.cms-pages.index"
@@ -17,9 +43,9 @@
                 "class": "Cosmos\\Backend\\UI\\Block\\Widget\\Button",
                 "args": {
                     "label": {
-                        "$t": "Delete"
+                        "$t": "Delete Page"
                     },
-                    "variant": "danger",
+                    "variant": "ghost",
                     "method": "DELETE",
                     "confirm": {
                         "$t": "Delete this page? This cannot be undone."
@@ -28,20 +54,14 @@
             },
             {
                 "block": "cms.save",
-                "class": "Cosmos\\Backend\\UI\\Block\\Widget\\Button",
-                "args": {
-                    "label": {
-                        "$t": "Save"
-                    },
-                    "variant": "primary",
-                    "form": "page-form"
-                }
+                "class": "Cosmos\\Framework\\View\\Element\\Template",
+                "template": "Cosmos_Cms::page/save"
             }
         ],
         "content": [
             {
                 "block": "cms.form",
-                "class": "Cosmos\\Backend\\UI\\Block\\Widget\\Form",
+                "class": "Cosmos\\Cms\\UI\\Block\\PageEditor",
                 "args": {
                     "form": {
                         "$object": "Cosmos\\Cms\\UI\\Form\\PageForm"

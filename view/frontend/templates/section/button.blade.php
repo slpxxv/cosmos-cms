@@ -1,0 +1,1 @@
+<a class="cms-button cms-button--{{ $section->text('style') ?: 'primary' }}" href="{{ $section->text('link') }}" @if ($section->text('new_tab') === '1') target="_blank" rel="noopener" @endif{!! $block->editable($section, 'label') !!}>{{ $section->text('label') }}</a>
