@@ -1,38 +1,48 @@
 # slpxxv/cosmos-cms
 
-Strony i bloki treści dla [Cosmos](https://github.com/slpxxv/cosmos).
+Pages, a page builder and reusable content blocks for [Cosmos](https://github.com/slpxxv/cosmos).
 
-## Instalacja
+## Installation
 
 ```bash
 composer config repositories.cosmos-cms vcs https://github.com/slpxxv/cosmos-cms.git
 composer require slpxxv/cosmos-cms:^0.1
-php artisan cosmos:upgrade          # przy React także: npm run build
+php artisan cosmos:upgrade          # with React also: npm run build
 ```
 
-Wymaga `slpxxv/cosmos-framework` `^0.1`.
+Requires PHP 8.4 and `slpxxv/cosmos-framework` `^0.1`.
 
-## Użycie
+## Pages
 
-- Panel: *Content → Pages* i *Content → Blocks*.
-- Strona ma własny adres (zmiana adresu zostawia 301), meta title i description, trafia do sitemap i full page cache.
-- Strona o adresie `home` jest pokazywana na `/`. Trasa `/` aplikacji ma pierwszeństwo (w zwykłym Laravelu usuń ją z `routes/web.php`).
-- Ekran strony ma sekcje *Content*, *Search Engine Optimization* i *Design*. Pola innych modułów (`etc/forms.php`) trafiają do *Additional settings*. *Save* ma też warianty *Save & Duplicate* (kopia jest wyłączona) i *Save & Close*.
-- *Edit with Page Builder* otwiera edytor na pełny ekran. Elementy przeciąga się na żywy podgląd, teksty zmienia się bezpośrednio na stronie, resztę w ustawieniach elementu (ikona suwaków albo dwuklik). Zmiany publikuje dopiero *Save* strony.
-- Elementy: Row, Columns, Tabs, Text, Heading, Buttons, Divider, HTML Code, Image, Video, Banner, Slider, Map (OpenStreetMap) i Block. Można je zagnieżdżać, ale nie w elemencie tego samego rodzaju; Row stoi tylko na najwyższym poziomie.
-- *Save as Template* zapamiętuje zawartość strony, *Apply Template* wstawia ją na innej.
-- HTML z pola `content` (starsze strony, import) edytor pokazuje jako element *HTML Code* i przejmuje przy pierwszym zapisie.
-- Blok wstawisz w treść przez `{{block kod}}`, a w layoucie:
+- Admin area: *Content → Pages* and *Content → Blocks*.
+- A page has its own address (changing it leaves a 301 redirect), a meta title and a description. It is included in the sitemap and the full page cache.
+- The page with the address `home` is shown at `/`. A `/` route of the application takes precedence (in plain Laravel, remove it from `routes/web.php`).
+- The page form has the sections *Content*, *Search Engine Optimization* and *Design*. Fields added by other modules (`etc/forms.php`) go to *Additional settings*.
+- *Save & Duplicate* also makes a disabled copy of the page. *Save & Close* returns to the list.
+- A theme can change a single page with the layout handle `cms_page_view_<address>` (`/` becomes `_`).
+
+## Page Builder
+
+*Edit with Page Builder* opens a full-screen editor with a live preview of the page.
+
+- Drag elements onto the page, or click them to add. Edit text directly on the page; open the other settings with the sliders icon or a double click.
+- Elements: Row, Columns, Tabs, Text, Heading, Buttons, Divider, HTML Code, Image, Video, Banner, Slider, Map (OpenStreetMap) and Block.
+- Elements can be nested, but not inside an element of the same kind. A Row stands at the top level only.
+- *Save as Template* stores the elements of a page, *Apply Template* puts them on another one.
+- Nothing is published until the page is saved.
+- HTML in the `content` field (older or imported pages) opens as an *HTML Code* element and is moved there on the first save from the builder.
+
+## Blocks
+
+Insert a block into content with `{{block code}}`, or into a layout:
 
 ```json
 {"block": "footer.contact", "class": "Cosmos\\Cms\\UI\\Block\\CmsBlock", "component": "Cosmos_Cms::Content", "args": {"code": "contact"}}
 ```
 
-- Motyw może zmienić jedną stronę handlem layoutu `cms_page_view_<adres>` (`/` zamienione na `_`).
+## Custom Elements
 
-## Własne elementy
-
-Moduł dodaje typ klasą z listą pól i szablonem, wymienioną w `etc/cms_sections.php`:
+A module adds an element with a class that lists its fields and template, registered in `etc/cms_sections.php`:
 
 ```php
 final class QuoteSection extends SectionType
@@ -47,16 +57,46 @@ final class QuoteSection extends SectionType
 }
 ```
 
-Szablon ma jeden element główny i dostaje `$section` (`anchor()`, `name()`, `text('pole')`, `lines('pole')`), `$sections` (widoczne elementy najwyższego poziomu), `$index` i `$block`. Bloki layoutu czytają tę samą listę przez `$block->pageData('sections')`.
+```php
+// etc/cms_sections.php
+return [QuoteSection::class];
+```
 
-Opcjonalnie: `defaults()` (wartości nowego elementu), `group()` (nagłówek na liście), `icon()` (wnętrze `<svg>` 24×24), `isStandalone()` (element sam rysuje `<section>` i stoi tylko na najwyższym poziomie), `slots()` (element mieści inne; szablon wypisuje je przez `$block->column($section, $numer, $ile)` w znaczniku z `{!! $block->slot($numer) !!}`). `{!! $block->editable($section, 'pole') !!}` w znaczniku z tekstem pozwala pisać na podglądzie. Pozostałe elementy najwyższego poziomu opakowuje szablon `Cosmos_Cms::section/wrapper`, który motyw może nadpisać.
+The template has a single root element and receives:
 
-Typy pól: `text`, `textarea`, `richtext`, `code`, `number`, `email`, `color`, `toggle`, `select`, `image`.
+| Variable | Content |
+|---|---|
+| `$section` | the element: `anchor()`, `name()`, `text('field')`, `lines('field')` |
+| `$sections` | visible top-level elements; layout blocks read the same list with `$block->pageData('sections')` |
+| `$index` | position of the element |
+| `$block` | rendering helpers |
 
-**Treść to HTML wypisywany bez filtrowania** (także `<script>`). Uprawnienia *CMS pages* i *CMS blocks* dawaj tylko zaufanym osobom.
+Optional methods:
 
-Testy: `composer install && composer check`.
+| Method | Purpose |
+|---|---|
+| `defaults()` | values of a new element |
+| `group()` | heading in the list of elements |
+| `icon()` | the inside of a 24×24 `<svg>` |
+| `isStandalone()` | the element draws its own `<section>` and stands at the top level only |
+| `slots()` | the element holds others; print them with `$block->column($section, $number, $count)` inside a tag with `{!! $block->slot($number) !!}` |
 
-## Licencja
+Add `{!! $block->editable($section, 'field') !!}` to a tag that prints a field to make its text editable on the page.
 
-MIT, zobacz [LICENSE.md](LICENSE.md).
+Other top-level elements are wrapped by the `Cosmos_Cms::section/wrapper` template, which a theme can override.
+
+Field types: `text`, `textarea`, `richtext`, `code`, `number`, `email`, `color`, `toggle`, `select`, `image`.
+
+## Security
+
+**Content is HTML printed without filtering**, including `<script>`. Grant the *CMS pages* and *CMS blocks* permissions only to people you trust.
+
+## Tests
+
+```bash
+composer install && composer check
+```
+
+## License
+
+MIT, see [LICENSE.md](LICENSE.md).
