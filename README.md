@@ -5,8 +5,8 @@ Strony i bloki treści dla [Cosmos](https://github.com/slpxxv/cosmos).
 ## Instalacja
 
 ```bash
-composer config repositories.cosmos-cms vcs git@github.com:slpxxv/cosmos-cms.git
-composer require slpxxv/cosmos-cms
+composer config repositories.cosmos-cms vcs https://github.com/slpxxv/cosmos-cms.git
+composer require slpxxv/cosmos-cms:^0.1
 php artisan cosmos:upgrade          # przy React także: npm run build
 ```
 
