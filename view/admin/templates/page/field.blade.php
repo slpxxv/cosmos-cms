@@ -3,10 +3,10 @@
     <label class="cms-field__label @if ($field->isRequired()) required @endif" for="{{ $field->name }}">{{ $field->label }}</label>
     <div class="cms-field__control">
         @if ($field->type === 'toggle')
-            <input type="hidden" name="{{ $field->name }}" value="0">
-            <input class="cms-switch" type="checkbox" role="switch" id="{{ $field->name }}" name="{{ $field->name }}" value="1" @checked((bool) $value)>
+            <span class="cms-field__switch"><input type="hidden" name="{{ $field->name }}" value="0">
+            <input class="cms-switch" type="checkbox" role="switch" id="{{ $field->name }}" name="{{ $field->name }}" value="1" @checked((bool) $value)><span class="cms-switch__text" aria-hidden="true"><i>{{ __('Yes') }}</i><i>{{ __('No') }}</i></span></span>
         @elseif ($field->type === 'textarea')
-            <textarea class="input @error($field->name) is-invalid @enderror" id="{{ $field->name }}" name="{{ $field->name }}" rows="{{ $field->name === 'content' ? 12 : 3 }}" @readonly($field->readonly)>{{ $value }}</textarea>
+            <textarea class="input @error($field->name) is-invalid @enderror" id="{{ $field->name }}" name="{{ $field->name }}" rows="3" @readonly($field->readonly)>{{ $value }}</textarea>
         @elseif ($field->type === 'select' || $field->type === 'multiselect')
             <select class="select" id="{{ $field->name }}" name="{{ $field->name }}{{ $field->type === 'multiselect' ? '[]' : '' }}" @multiple($field->type === 'multiselect') @disabled($field->readonly)>
                 @if ($field->type === 'select' && ! $field->isRequired())<option value="">—</option>@endif

@@ -55,17 +55,47 @@ final class PageSections extends Template
         return trim($this->container->make(Image::class)->setData(['media_id' => $id])->toHtml());
     }
 
-    /** Elements of the columns that a narrower layout no longer has are shown in the last one. */
-    public function column(Section $row, int $column, int $columns): string
+    /** Elements of the places that the parent no longer has are shown in the last one. */
+    public function column(Section $parent, int $column = 0, int $columns = 1): string
     {
         $html = '';
-        foreach ($row->children() as $index => $child) {
+        foreach ($parent->children() as $index => $child) {
             if (min($child->column(), $columns - 1) === $column && $child->isActive()) {
                 $html .= $this->mark($this->draw($child, $index), $child);
             }
         }
 
         return $html;
+    }
+
+    /** Marks a place for the builder; "x" when its elements stand side by side. */
+    public function slot(int $column = 0, string $flow = 'y'): string
+    {
+        return $this->isPreview() ? sprintf(' data-cms-column="%d" data-cms-flow="%s"', $column, $flow) : '';
+    }
+
+    /** Lets the builder change the text of a field on the page itself. */
+    public function editable(Section $section, string $field): string
+    {
+        return $this->isPreview() && ! str_contains($section->text($field), '{{') ? ' data-cms-edit="'.e($field).'"' : '';
+    }
+
+    public function colours(Section $section): string
+    {
+        $style = '';
+        foreach (['background', 'color'] as $property) {
+            if (preg_match('/^#[0-9a-f]{6}$/i', $section->text($property)) === 1) {
+                $style .= "{$property}:{$section->text($property)};";
+            }
+        }
+
+        return $style === '' ? '' : ' style="'.$style.'"';
+    }
+
+    /** @return non-empty-list<string> */
+    public function slots(Section $section): array
+    {
+        return $this->types->find($section->type())?->slots()?->parts($section) ?? [''];
     }
 
     protected function renderHtml(): string

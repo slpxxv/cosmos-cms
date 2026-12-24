@@ -29,7 +29,7 @@ final readonly class SectionInput
     public function validate(array $nodes): array
     {
         $errors = [];
-        $sections = $this->read($nodes, null, $errors);
+        $sections = $this->read($nodes, [], $errors);
         if ($errors !== []) {
             throw ValidationException::withMessages($errors);
         }
@@ -47,15 +47,16 @@ final readonly class SectionInput
     {
         $ignored = [];
 
-        return $this->read($nodes, null, $ignored, true);
+        return $this->read($nodes, [], $ignored, true);
     }
 
     /**
      * @param  array<mixed>  $nodes
+     * @param  list<SectionType>  $parents
      * @param  array<string, list<string>>  $errors
      * @return list<Section>
      */
-    private function read(array $nodes, ?SectionType $parent, array &$errors, bool $draft = false): array
+    private function read(array $nodes, array $parents, array &$errors, bool $draft = false): array
     {
         $sections = [];
         if (count($nodes) > self::LIMIT) {
@@ -67,7 +68,7 @@ final readonly class SectionInput
             $node = is_array($node) ? $node : [];
             $uid = $this->string($node, 'uid');
             $type = $this->types->find($this->string($node, 'type'));
-            if ($type === null || ($parent !== null && ($type->isContainer() || $type->isStandalone()))) {
+            if ($type === null || ! $this->fits($type, $parents)) {
                 if (! $draft) {
                     $errors["{$uid}.type"] = [__('This element cannot be placed here.')];
                 }
@@ -86,11 +87,11 @@ final readonly class SectionInput
                 $this->check($type, $data, $uid, $errors);
             }
 
-            $children = $type->isContainer() && is_array($node['children'] ?? null) ? $node['children'] : [];
+            $children = $type->slots() !== null && is_array($node['children'] ?? null) ? $node['children'] : [];
             $sections[] = new Section(
                 $type->code(), trim($this->string($node, 'name')), trim($this->string($node, 'anchor')), $data,
-                (bool) ($node['active'] ?? true), $parent === null ? 0 : (int) ($node['column'] ?? 0),
-                $this->read($children, $type, $errors, $draft),
+                (bool) ($node['active'] ?? true), $parents === [] ? 0 : (int) ($node['column'] ?? 0),
+                $this->read($children, [...$parents, $type], $errors, $draft),
             );
         }
 
@@ -126,6 +127,35 @@ final readonly class SectionInput
             'select' => [...$field->rules, Rule::in(array_map('strval', array_keys($field->options)))],
             default => $field->rules,
         };
+    }
+
+    /**
+     * The JSON of the builder for saved sections; read() takes it back.
+     *
+     * @param  list<Section>  $sections
+     * @return list<array<string, mixed>>
+     */
+    public static function nodes(array $sections): array
+    {
+        return array_map(fn (Section $section) => [
+            'type' => $section->type(), 'name' => $section->name(), 'anchor' => $section->anchor(), 'active' => $section->isActive(),
+            'column' => $section->column(), 'data' => (object) $section->data(), 'children' => self::nodes($section->children()),
+        ], $sections);
+    }
+
+    /**
+     * Any element may stand inside another one, except that a kind is never nested in itself.
+     *
+     * @param  list<SectionType>  $parents  the outermost first
+     */
+    private function fits(SectionType $type, array $parents): bool
+    {
+        if ($parents === []) {
+            return true;
+        }
+        $accepts = $parents[count($parents) - 1]->slots()?->accepts;
+
+        return ! $type->isTopLevel() && ! in_array($type, $parents, true) && ($accepts === null || in_array($type->code(), $accepts, true));
     }
 
     /** @param array<mixed> $node */

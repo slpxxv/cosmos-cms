@@ -18,6 +18,11 @@ final class TextSection extends SectionType
         return __('Text');
     }
 
+    public function icon(): string
+    {
+        return '<path d="M5 6h14M12 6v13"/>';
+    }
+
     public function template(): string
     {
         return 'Cosmos_Cms::section/text';

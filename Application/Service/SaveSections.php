@@ -37,7 +37,7 @@ final readonly class SaveSections
         $anchors = [];
         foreach ($sections as $section) {
             $section->assertValid();
-            foreach ([$section, ...$section->children()] as $item) {
+            foreach ($section->flatten() as $item) {
                 if (isset($anchors[$item->anchor()])) {
                     throw new InvalidContent(sprintf('Two elements use the anchor "#%s".', $item->anchor()));
                 }

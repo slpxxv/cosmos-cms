@@ -18,6 +18,11 @@ final class DividerSection extends SectionType
         return __('Divider');
     }
 
+    public function icon(): string
+    {
+        return '<path d="M4 12h16"/>';
+    }
+
     public function template(): string
     {
         return 'Cosmos_Cms::section/divider';

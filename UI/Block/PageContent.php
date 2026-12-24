@@ -19,6 +19,6 @@ final class PageContent extends Template
     protected function beforeToHtml(): void
     {
         $page = $this->pageData('page');
-        $this->setData('html', $page === null ? '' : $this->renderer->render($page->content()));
+        $this->setData('html', $page === null ? '' : ($page->heading() === '' ? '' : '<h1 class="cms-title">'.e($page->heading()).'</h1>').$this->renderer->render($page->content()));
     }
 }

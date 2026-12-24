@@ -44,7 +44,7 @@ final class EloquentPageRepository implements PageRepository
         return $record === null ? null : Page::fromSnapshot([
             'id' => $record->id, 'title' => $record->title, 'identifier' => $record->identifier, 'content' => $record->content,
             'meta_title' => (string) $record->meta_title, 'meta_description' => (string) $record->meta_description,
-            'is_active' => $record->is_active, 'is_indexed' => $record->is_indexed, 'layout' => (string) $record->layout,
+            'is_active' => $record->is_active, 'is_indexed' => $record->is_indexed, 'layout' => (string) $record->layout, 'heading' => (string) $record->heading,
         ]);
     }
 }

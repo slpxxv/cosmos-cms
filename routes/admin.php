@@ -7,11 +7,12 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware('acl:Cosmos_Cms::pages')->group(function () {
     Route::resource('cms-pages', PagesController::class)->except('show')->parameters(['cms-pages' => 'page']);
-    Route::controller(BuilderController::class)->prefix('cms-pages/{page}/builder')->as('cms-builder.')->whereNumber('page')->group(function () {
-        Route::get('/', 'edit')->name('edit');
-        Route::put('/', 'update')->name('update');
+    Route::controller(BuilderController::class)->prefix('cms-builder')->as('cms-builder.')->group(function () {
         Route::post('preview', 'preview')->name('preview');
         Route::get('media', 'media')->name('media');
+        Route::get('templates', 'templates')->name('templates');
+        Route::post('templates', 'storeTemplate')->name('templates.store');
+        Route::delete('templates/{template}', 'destroyTemplate')->whereNumber('template')->name('templates.destroy');
     });
 });
 Route::middleware('acl:Cosmos_Cms::blocks')->group(function () {

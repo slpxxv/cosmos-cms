@@ -18,6 +18,11 @@ final class HeadingSection extends SectionType
         return __('Heading');
     }
 
+    public function icon(): string
+    {
+        return '<path d="M6 5v14M18 5v14M6 12h12"/>';
+    }
+
     public function template(): string
     {
         return 'Cosmos_Cms::section/heading';

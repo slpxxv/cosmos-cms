@@ -1,6 +1,7 @@
-@php($widths = explode('-', $section->text('layout') ?: '1'))
-<div class="cms-row cms-row--{{ $section->text('layout') ?: '1' }} cms-gap-{{ $section->text('gap') ?: 'medium' }} cms-pad-{{ $section->text('padding') ?: 'none' }}" style="{{ collect(['background' => $section->text('background'), 'color' => $section->text('color')])->filter(fn ($value) => preg_match('/^#[0-9a-f]{6}$/i', $value))->map(fn ($value, $key) => "{$key}:{$value}")->implode(';') }}">
-@foreach ($widths as $column => $width)
-    <div class="cms-column" @if ($block->isPreview()) data-cms-column="{{ $column }}" @endif>{!! $block->column($section, $column, count($widths)) !!}</div>
-@endforeach
+@php($image = $block->image((int) $section->text('media_id')))
+<div class="cms-row cms-pad-{{ $section->text('padding') ?: 'none' }} cms-height-{{ $section->text('height') ?: 'auto' }} cms-vertical-{{ $section->text('vertical') ?: 'top' }}"{!! $block->colours($section) !!}>
+@if ($image !== '')
+    <div class="cms-backdrop" aria-hidden="true">{!! $image !!}</div>
+@endif
+    <div class="cms-column"{!! $block->slot() !!}>{!! $block->column($section) !!}</div>
 </div>

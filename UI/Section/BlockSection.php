@@ -16,7 +16,17 @@ final class BlockSection extends SectionType
 
     public function label(): string
     {
-        return __('CMS block');
+        return __('Block');
+    }
+
+    public function icon(): string
+    {
+        return '<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/>';
+    }
+
+    public function group(): string
+    {
+        return __('Add content');
     }
 
     public function template(): string

@@ -18,34 +18,44 @@ final class RowSection extends SectionType
         return __('Row');
     }
 
-    public function template(): string
-    {
-        return 'Cosmos_Cms::section/row';
-    }
-
     public function group(): string
     {
         return __('Layout');
     }
 
-    public function isContainer(): bool
+    public function icon(): string
+    {
+        return '<rect x="3" y="7" width="18" height="10" rx="1"/>';
+    }
+
+    public function template(): string
+    {
+        return 'Cosmos_Cms::section/row';
+    }
+
+    public function slots(): Slots
+    {
+        return new Slots;
+    }
+
+    public function isTopLevel(): bool
     {
         return true;
     }
 
     public function defaults(): array
     {
-        return ['layout' => '1-1', 'gap' => 'medium', 'padding' => 'none'];
+        return ['padding' => 'medium', 'height' => 'auto', 'vertical' => 'top'];
     }
 
     public function fields(): array
     {
         return [
-            FormField::make('layout', __('Columns'))->type('select', ['1' => '1', '1-1' => '1/2 + 1/2', '1-2' => '1/3 + 2/3', '2-1' => '2/3 + 1/3', '1-1-1' => '1/3 + 1/3 + 1/3', '1-1-1-1' => '1/4 + 1/4 + 1/4 + 1/4'])->rules(['required'])
-                ->comment(__('Columns stack on small screens.')),
-            FormField::make('gap', __('Gap'))->type('select', ['none' => __('None'), 'small' => __('Small'), 'medium' => __('Medium'), 'large' => __('Large')])->rules(['required']),
             FormField::make('padding', __('Padding'))->type('select', ['none' => __('None'), 'small' => __('Small'), 'medium' => __('Medium'), 'large' => __('Large')])->rules(['required']),
+            FormField::make('height', __('Height'))->type('select', ['auto' => __('Fits the content'), 'half' => __('Half of the screen'), 'full' => __('Full screen')])->rules(['required']),
+            FormField::make('vertical', __('Vertical position'))->type('select', ['top' => __('Top'), 'middle' => __('Middle'), 'bottom' => __('Bottom')])->rules(['required']),
             FormField::make('background', __('Background'))->type('color'),
+            FormField::make('media_id', __('Background image'))->type('image'),
             FormField::make('color', __('Text colour'))->type('color'),
         ];
     }

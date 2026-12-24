@@ -90,6 +90,12 @@ final readonly class Section
         return $this->children;
     }
 
+    /** @return list<Section> this one and everything inside it */
+    public function flatten(): array
+    {
+        return array_merge([$this], ...array_map(fn (Section $child) => $child->flatten(), $this->children));
+    }
+
     /** @return array<string, mixed> */
     public function snapshot(): array
     {

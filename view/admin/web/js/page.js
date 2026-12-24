@@ -1,13 +1,17 @@
 (() => {
     'use strict';
-    const form = document.getElementById('page-form'), result = form?.querySelector('[data-search-result]');
-    if (!result) return;
-    const field = (name) => form.elements[name];
-    const value = (name) => field(name)?.value.trim() ?? '';
+    const form = document.getElementById('page-form');
+    if (!form) return;
+    const result = form.querySelector('[data-search-result]');
+    const value = (name) => form.elements[name]?.value.trim() ?? '';
     const cut = (text, length) => (text.length > length ? `${text.slice(0, length).replace(/\s+\S*$/, '')} …` : text);
     const checked = (name) => form.querySelector(`input[type=checkbox][name="${name}"]`)?.checked ?? true;
     const limits = { meta_title: 60, meta_description: 155 };
+    const groups = [...form.querySelectorAll('details.cms-group')];
+    const stateOf = (group) => JSON.stringify([...group.querySelectorAll('[name]')].map((input) => (input.type === 'checkbox' ? input.checked : input.multiple ? [...input.selectedOptions].map((option) => option.value) : input.value)).concat(group.id === 'group-content' ? value('sections') : []));
+    const initial = new Map(groups.map((group) => [group, stateOf(group)]));
     function update() {
+        for (const group of groups) group.querySelector('.cms-group__changed').toggleAttribute('hidden', stateOf(group) === initial.get(group));
         for (const [name, limit] of Object.entries(limits)) {
             const count = form.querySelector(`[data-count="${name}"]`), length = value(name).length;
             if (!count) continue;
@@ -23,4 +27,8 @@
     form.addEventListener('input', update);
     form.addEventListener('reset', () => setTimeout(update));
     update();
+
+    const more = document.querySelector('.cms-save details');
+    document.addEventListener('click', (event) => { if (!more?.contains(event.target)) more?.removeAttribute('open'); });
+    more?.addEventListener('keydown', (event) => { if (event.key === 'Escape') { more.open = false; more.querySelector('summary').focus(); } });
 })();

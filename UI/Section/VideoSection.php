@@ -18,6 +18,16 @@ final class VideoSection extends SectionType
         return __('Video');
     }
 
+    public function icon(): string
+    {
+        return '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="m10 9 5 3-5 3z"/>';
+    }
+
+    public function group(): string
+    {
+        return __('Media');
+    }
+
     public function template(): string
     {
         return 'Cosmos_Cms::section/video';

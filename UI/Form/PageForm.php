@@ -8,6 +8,7 @@ use Cosmos\Backend\UI\Form\FormDefinition;
 use Cosmos\Backend\UI\Form\FormField;
 use Cosmos\Cms\Application\Service\SavePage;
 use Cosmos\Cms\Domain\Repository\PageRepository;
+use Illuminate\Support\Str;
 
 final class PageForm extends FormDefinition
 {
@@ -31,12 +32,16 @@ final class PageForm extends FormDefinition
         $home = $id !== null && $this->pages->find($id)?->isHome();
 
         return [
-            FormField::make('is_active', __('Enable page'))->type('toggle')->comment(__('A disabled page answers "not found".')),
-            FormField::make('title', __('Page title'))->rules(['required', 'string', 'max:191']),
-            FormField::make('content', __('HTML above the elements'))->type('textarea')->rules(['nullable', 'string'])
-                ->comment(__('For content written by hand. Insert a block with {{block code}}.')),
-            FormField::make('identifier', __('URL key'))->rules(['required', 'string', 'max:191'])->readonly($home)
-                ->comment($home ? __('The home page is shown at "/".') : __('E.g. about-us. A changed address redirects to the new one.')),
+            FormField::make('is_active', __('Enable Page'))->type('toggle')->comment(__('A disabled page answers "not found".')),
+            FormField::make('title', __('Page Title'))->rules(['required', 'string', 'max:191']),
+            FormField::make('heading', __('Content Heading'))->rules(['nullable', 'string', 'max:255'])
+                ->comment(__('Shown above the content. Empty: no heading.')),
+            FormField::make('identifier', __('URL key'))->rules([$id === null ? 'nullable' : 'required', 'string', 'max:191'])->readonly($home)
+                ->comment(match (true) {
+                    $home => __('The home page is shown at "/".'),
+                    $id === null => __('E.g. about-us. Empty: made from the title.'),
+                    default => __('E.g. about-us. A changed address redirects to the new one.'),
+                }),
             FormField::make('meta_title', __('Meta title'))->rules(['nullable', 'string', 'max:191'])
                 ->comment(__('Empty: the page title. Search engines show about 60 characters.')),
             FormField::make('meta_description', __('Meta description'))->type('textarea')->rules(['nullable', 'string', 'max:500'])
@@ -53,9 +58,9 @@ final class PageForm extends FormDefinition
     public function groups(): array
     {
         return [
-            'general' => ['label' => __('General'), 'open' => true, 'fields' => ['is_active', 'title']],
-            'content' => ['label' => __('Content'), 'open' => true, 'fields' => ['content']],
-            'seo' => ['label' => __('Search engine optimization'), 'open' => true, 'fields' => ['identifier', 'meta_title', 'meta_description', 'is_indexed']],
+            'general' => ['label' => '', 'open' => true, 'fields' => ['is_active', 'title']],
+            'content' => ['label' => __('Content'), 'open' => true, 'fields' => ['heading']],
+            'seo' => ['label' => __('Search Engine Optimization'), 'open' => false, 'fields' => ['identifier', 'meta_title', 'meta_description', 'is_indexed']],
             'design' => ['label' => __('Design'), 'open' => false, 'fields' => ['layout']],
         ];
     }
@@ -67,6 +72,11 @@ final class PageForm extends FormDefinition
 
     public function save(?int $id, array $data): int
     {
+        $data['content'] = $id === null ? '' : $this->pages->find($id)?->content();
+        if (trim((string) ($data['identifier'] ?? '')) === '') {
+            $data['identifier'] = Str::slug((string) $data['title']);
+        }
+
         return (int) $this->save->handle($id, $data)->id();
     }
 }

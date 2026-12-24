@@ -1,1 +1,1 @@
-<div class="cms-html">{!! $section->text('content') !!}</div>
+<div class="cms-html">{!! $block->content($section->text('content')) !!}</div>

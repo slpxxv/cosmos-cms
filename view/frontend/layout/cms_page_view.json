@@ -2,6 +2,12 @@
     "head": {
         "css": [
             "Cosmos_Cms::css/elements.css"
+        ],
+        "scripts": [
+            {
+                "src": "Cosmos_Cms::js/elements.js",
+                "defer": true
+            }
         ]
     },
     "into": {

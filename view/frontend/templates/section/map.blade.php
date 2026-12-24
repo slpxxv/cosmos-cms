@@ -1,0 +1,1 @@
+<div class="cms-map cms-map--{{ $section->text('height') ?: 'medium' }}"><iframe src="{{ \Cosmos\Cms\UI\Section\MapSection::source((float) $section->text('latitude'), (float) $section->text('longitude'), (int) $section->text('zoom') ?: 14) }}" title="{{ $section->text('title') ?: __('Map') }}" loading="lazy"></iframe></div>

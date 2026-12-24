@@ -17,8 +17,11 @@ Wymaga `slpxxv/cosmos-framework` `^0.1`.
 - Panel: *Content → Pages* i *Content → Blocks*.
 - Strona ma własny adres (zmiana adresu zostawia 301), meta title i description, trafia do sitemap i full page cache.
 - Strona o adresie `home` jest pokazywana na `/`. Trasa `/` aplikacji ma pierwszeństwo (w zwykłym Laravelu usuń ją z `routes/web.php`).
-- Ekran strony ma grupy *General*, *Content*, *Search engine optimization* i *Design*. Pola innych modułów (`etc/forms.php`) trafiają do *Additional settings*.
-- *Edit with Page Builder* w grupie *Content* otwiera edytor: elementy przeciąga się na żywy podgląd, a zapis publikuje całość naraz. Elementy: wiersz z kolumnami, nagłówek, tekst, obraz, przycisk, linia, wideo, HTML i blok CMS. Elementy są pokazywane pod polem *Content*.
+- Ekran strony ma sekcje *Content*, *Search Engine Optimization* i *Design*. Pola innych modułów (`etc/forms.php`) trafiają do *Additional settings*. *Save* ma też warianty *Save & Duplicate* (kopia jest wyłączona) i *Save & Close*.
+- *Edit with Page Builder* otwiera edytor na pełny ekran. Elementy przeciąga się na żywy podgląd, teksty zmienia się bezpośrednio na stronie, resztę w ustawieniach elementu (ikona suwaków albo dwuklik). Zmiany publikuje dopiero *Save* strony.
+- Elementy: Row, Columns, Tabs, Text, Heading, Buttons, Divider, HTML Code, Image, Video, Banner, Slider, Map (OpenStreetMap) i Block. Można je zagnieżdżać, ale nie w elemencie tego samego rodzaju; Row stoi tylko na najwyższym poziomie.
+- *Save as Template* zapamiętuje zawartość strony, *Apply Template* wstawia ją na innej.
+- HTML z pola `content` (starsze strony, import) edytor pokazuje jako element *HTML Code* i przejmuje przy pierwszym zapisie.
 - Blok wstawisz w treść przez `{{block kod}}`, a w layoucie:
 
 ```json
@@ -46,7 +49,7 @@ final class QuoteSection extends SectionType
 
 Szablon ma jeden element główny i dostaje `$section` (`anchor()`, `name()`, `text('pole')`, `lines('pole')`), `$sections` (widoczne elementy najwyższego poziomu), `$index` i `$block`. Bloki layoutu czytają tę samą listę przez `$block->pageData('sections')`.
 
-Opcjonalnie: `defaults()` (wartości nowego elementu), `group()` (nagłówek na liście), `isStandalone()` (element sam rysuje `<section>` i stoi tylko na najwyższym poziomie). Pozostałe elementy najwyższego poziomu opakowuje szablon `Cosmos_Cms::section/wrapper`, który motyw może nadpisać.
+Opcjonalnie: `defaults()` (wartości nowego elementu), `group()` (nagłówek na liście), `icon()` (wnętrze `<svg>` 24×24), `isStandalone()` (element sam rysuje `<section>` i stoi tylko na najwyższym poziomie), `slots()` (element mieści inne; szablon wypisuje je przez `$block->column($section, $numer, $ile)` w znaczniku z `{!! $block->slot($numer) !!}`). `{!! $block->editable($section, 'pole') !!}` w znaczniku z tekstem pozwala pisać na podglądzie. Pozostałe elementy najwyższego poziomu opakowuje szablon `Cosmos_Cms::section/wrapper`, który motyw może nadpisać.
 
 Typy pól: `text`, `textarea`, `richtext`, `code`, `number`, `email`, `color`, `toggle`, `select`, `image`.
 
