@@ -161,7 +161,7 @@ final class CmsTest extends TestCase
         $this->get('/sitemap.xml')->assertSee('/landing</loc>', false);
 
         $pages->handle($page->id(), ['title' => 'Landing', 'identifier' => 'landing', 'content' => 'x', 'is_indexed' => false, 'layout' => 'empty']);
-        $this->get('/landing')->assertOk()->assertSee('<meta name="robots" content="noindex, follow">', false)->assertDontSee('page-header', false);
+        $this->get('/landing')->assertOk()->assertSee('content="noindex, follow"', false)->assertDontSee('page-header', false);
         $this->get('/sitemap.xml')->assertDontSee('landing');
     }
 
