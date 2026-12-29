@@ -67,7 +67,7 @@ final readonly class PagesController
         try {
             $delete->handle($page);
         } catch (DomainException $e) {
-            $this->messages->error($e->getMessage());
+            $this->messages->exception($e);
 
             return back();
         }
@@ -129,7 +129,7 @@ final readonly class PagesController
 
             return back()->withInput();
         } catch (DomainException $e) {
-            $this->messages->error($e->getMessage());
+            $this->messages->exception($e);
 
             return back()->withInput();
         }

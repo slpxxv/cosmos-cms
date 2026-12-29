@@ -64,6 +64,7 @@ final class PageEditor extends Form
             'revision' => SaveSections::revision($sections),
             'types' => array_values(array_map($this->type(...), $this->types->all())),
             'token' => csrf_token(),
+            'texts' => ScriptTexts::builder(),
             'urls' => [
                 'preview' => route('admin.cms-builder.preview'), 'media' => route('admin.cms-builder.media'),
                 'templates' => route('admin.cms-builder.templates'), 'upload' => route('admin.media.store'),

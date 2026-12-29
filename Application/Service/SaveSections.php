@@ -39,7 +39,7 @@ final readonly class SaveSections
             $section->assertValid();
             foreach ($section->flatten() as $item) {
                 if (isset($anchors[$item->anchor()])) {
-                    throw new InvalidContent(sprintf('Two elements use the anchor "#%s".', $item->anchor()));
+                    throw InvalidContent::because('Two elements use the anchor "#:anchor".', ['anchor' => $item->anchor()]);
                 }
                 $anchors[$item->anchor()] = true;
             }
@@ -47,10 +47,10 @@ final readonly class SaveSections
 
         return $this->db->transaction(function () use ($pageId, $sections, $revision): string {
             if ($this->pages->find($pageId) === null) {
-                throw new InvalidContent('Page not found.');
+                throw InvalidContent::because('Page not found.');
             }
             if ($revision !== null && ! hash_equals(self::revision($this->sections->forPage($pageId)), $revision)) {
-                throw new PageChanged('This page was changed in another window.');
+                throw PageChanged::because('This page was changed in another window.');
             }
             $this->sections->replace($pageId, $sections);
 

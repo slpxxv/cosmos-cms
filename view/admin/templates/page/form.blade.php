@@ -23,7 +23,7 @@
 @elseif ($code === 'seo')
             <div class="cms-field">
                 <span class="cms-field__label">{{ __('Search result') }}</span>
-                <div class="cms-result" data-search-result data-site="{{ $block->siteUrl() }}">
+                <div class="cms-result" data-search-result data-site="{{ $block->siteUrl() }}" data-texts="{{ json_encode(\Cosmos\Cms\UI\Block\ScriptTexts::page()) }}">
                     <span class="cms-result__url"></span><span class="cms-result__title"></span><span class="cms-result__text"></span>
                 </div>
             </div>

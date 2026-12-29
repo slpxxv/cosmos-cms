@@ -19,13 +19,13 @@ final readonly class SaveBlock
         if ($id === null) {
             $block = new Block(null, ...$values);
         } else {
-            $block = $this->blocks->find($id) ?? throw new InvalidContent('Block not found.');
+            $block = $this->blocks->find($id) ?? throw InvalidContent::because('Block not found.');
             $block->update(...$values);
         }
 
         $holder = $this->blocks->findByCode($block->code());
         if ($holder !== null && $holder->id() !== $id) {
-            throw new InvalidContent(sprintf('The code "%s" is already used.', $block->code()));
+            throw InvalidContent::because('The code ":code" is already used.', ['code' => $block->code()]);
         }
 
         return $this->blocks->save($block);

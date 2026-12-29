@@ -31,12 +31,12 @@ final readonly class SavePage
             if ($id === null) {
                 $page = new Page(null, ...$values);
             } else {
-                $page = $this->pages->find($id) ?? throw new InvalidContent('Page not found.');
+                $page = $this->pages->find($id) ?? throw InvalidContent::because('Page not found.');
                 $page->update(...$values);
             }
             $holder = $this->pages->findByIdentifier($page->identifier());
             if ($holder !== null && $holder->id() !== $id) {
-                throw new InvalidContent(sprintf('Another page already uses "/%s".', $page->identifier()));
+                throw InvalidContent::because('Another page already uses "/:path".', ['path' => $page->identifier()]);
             }
 
             $saved = $this->pages->save($page);

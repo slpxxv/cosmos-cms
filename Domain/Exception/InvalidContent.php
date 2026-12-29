@@ -4,6 +4,6 @@ declare(strict_types=1);
 
 namespace Cosmos\Cms\Domain\Exception;
 
-use DomainException;
+use Cosmos\Framework\Translation\TranslatableException;
 
-final class InvalidContent extends DomainException {}
+final class InvalidContent extends TranslatableException {}

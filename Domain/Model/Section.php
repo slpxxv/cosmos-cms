@@ -27,13 +27,13 @@ final readonly class Section
     public function assertValid(): void
     {
         if (trim($this->name) === '' || mb_strlen($this->name) > 191) {
-            throw new InvalidContent('An element needs a name of up to 191 characters.');
+            throw InvalidContent::because('An element needs a name of up to 191 characters.');
         }
         if (preg_match('/^[a-z][a-z0-9_-]{0,63}$/', $this->anchor) !== 1) {
-            throw new InvalidContent(sprintf('%s: the anchor starts with a letter and may contain lower-case letters, digits, "_" and "-".', $this->name));
+            throw InvalidContent::because(':name: the anchor starts with a letter and may contain lower-case letters, digits, "_" and "-".', ['name' => $this->name]);
         }
         if ($this->column < 0 || $this->column > 11) {
-            throw new InvalidContent(sprintf('%s: wrong column.', $this->name));
+            throw InvalidContent::because(':name: wrong column.', ['name' => $this->name]);
         }
         foreach ($this->children as $child) {
             $child->assertValid();

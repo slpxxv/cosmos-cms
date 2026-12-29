@@ -31,16 +31,16 @@ final class Page
         $title = trim($title);
         $identifier = mb_strtolower(trim($identifier, " /\t\n"));
         if ($title === '' || mb_strlen($title) > 191) {
-            throw new InvalidContent('A page needs a title of up to 191 characters.');
+            throw InvalidContent::because('A page needs a title of up to 191 characters.');
         }
         if (preg_match('#^[\p{L}\p{N}._-]+(/[\p{L}\p{N}._-]+)*$#u', $identifier) !== 1 || mb_strlen($identifier) > 191) {
-            throw new InvalidContent('The address may contain letters, digits, ".", "_", "-" and "/".');
+            throw InvalidContent::because('The address may contain letters, digits, ".", "_", "-" and "/".');
         }
         if (preg_match('/^[a-z0-9-]{0,32}$/', $layout) !== 1) {
-            throw new InvalidContent('Unknown page layout.');
+            throw InvalidContent::because('Unknown page layout.');
         }
         if (isset($this->identifier) && $this->identifier === self::HOME && $identifier !== self::HOME) {
-            throw new InvalidContent('The address of the home page cannot change.');
+            throw InvalidContent::because('The address of the home page cannot change.');
         }
 
         $this->title = $title;

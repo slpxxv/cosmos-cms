@@ -23,10 +23,10 @@ final class Block
     {
         $code = trim($code);
         if (preg_match('/^[a-z0-9_-]{1,64}$/', $code) !== 1) {
-            throw new InvalidContent('A block code has up to 64 lowercase letters, digits, "_" or "-".');
+            throw InvalidContent::because('A block code has up to 64 lowercase letters, digits, "_" or "-".');
         }
         if (trim($title) === '' || mb_strlen($title) > 191) {
-            throw new InvalidContent('A block needs a title of up to 191 characters.');
+            throw InvalidContent::because('A block needs a title of up to 191 characters.');
         }
 
         $this->code = $code;
