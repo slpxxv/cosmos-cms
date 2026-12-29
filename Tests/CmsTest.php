@@ -169,6 +169,8 @@ final class CmsTest extends TestCase
         // The builder's list of blocks, read once.
         $this->assertCount(1, preg_grep('/from "cms_blocks"/', $queries));
 
+        // One insert for each depth of nesting.
+        $this->assertCount(3, preg_grep('/^insert into "cms_sections"/', $queries));
         $saved = $this->app->make(SectionRepository::class)->forPage(1);
         $this->assertCount(15, $saved);
         $this->assertSame('text-5', $saved[14]->children()[0]->children()[0]->anchor());
