@@ -87,7 +87,7 @@
         schedule(0);
     }
 
-    const slug = (text) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').replace(/[^a-z0-9]+/g, '-').replace(/^[^a-z]+|-+$/g, '').slice(0, 56);
+    const slug = (text) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\u0142/g, 'l').replace(/[^a-z0-9]+/g, '-').replace(/^[^a-z]+|-+$/g, '').slice(0, 56);
     function freeAnchor(base, except) {
         const used = new Set(all().filter((node) => node !== except).map((node) => node.anchor));
         let anchor = base || 'element', n = 2;

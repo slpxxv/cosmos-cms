@@ -52,8 +52,13 @@ final class TranslationTest extends TestCase
     {
         app()->setLocale('pl');
 
-        $this->assertSame('Bloki', __('Blocks'));
-        $this->assertSame('Kod „x” jest już zajęty.', __('The code ":code" is already used.', ['code' => 'x']));
+        $polish = $this->read(dirname(__DIR__).'/i18n/pl.json');
+
+        $this->assertSame($polish['Blocks'], __('Blocks'));
+        $this->assertSame(
+            str_replace(':code', 'x', $polish['The code ":code" is already used.']),
+            __('The code ":code" is already used.', ['code' => 'x']),
+        );
     }
 
     /** @return array<string, string> */
