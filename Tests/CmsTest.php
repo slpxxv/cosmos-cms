@@ -9,6 +9,7 @@ use Cosmos\Cms\Application\Service\SavePage;
 use Cosmos\Cms\Application\Service\SaveSections;
 use Cosmos\Cms\Domain\Model\Section;
 use Cosmos\Cms\Domain\Repository\BlockRepository;
+use Cosmos\Cms\Domain\Repository\SectionRepository;
 use Cosmos\Cms\Infrastructure\Persistence\PageRecord;
 use Cosmos\Cms\Infrastructure\Persistence\SectionRecord;
 use Cosmos\Cms\UI\Section\VideoSection;
@@ -140,6 +141,39 @@ final class CmsTest extends TestCase
         $save($this->node('divider', 'No spaces', []))->assertSessionHasInput('sections');
         $this->assertDatabaseCount('cms_sections', 0);
         $this->assertDatabaseMissing('cms_pages', ['heading' => 'Hello']);
+    }
+
+    public function test_elements_are_validated_with_a_fixed_number_of_queries(): void
+    {
+        Storage::fake('public');
+        $this->signIn();
+        $file = UploadedFile::fake()->image('p.jpg', 40, 30);
+        $id = (string) $this->app->make(UploadMedia::class)->handle($file->getRealPath(), 'p.jpg')->id;
+        $this->app->make(SaveBlock::class)->handle(null, ['code' => 'b1', 'title' => 'B1', 'content' => 'x']);
+        $nodes = [];
+        foreach (range(1, 5) as $i) {
+            $nodes[] = $this->node('image', "image-{$i}", ['media_id' => $id, 'width' => '100', 'align' => 'left']);
+            $nodes[] = $this->node('block', "block-{$i}", ['code' => 'b1']);
+            $nodes[] = $this->node('row', "row-{$i}", ['padding' => 'none', 'height' => 'auto', 'vertical' => 'top'], [
+                $this->node('columns', "columns-{$i}", ['layout' => '1-1', 'gap' => 'none'], [
+                    ['column' => 1] + $this->node('text', "text-{$i}", ['content' => "Text {$i}"]),
+                ]),
+            ]);
+        }
+        DB::enableQueryLog();
+
+        $this->savePage(['revision' => SaveSections::revision([]), 'nodes' => $nodes])->assertSessionHasNoErrors();
+
+        $queries = array_column(DB::getQueryLog(), 'query');
+        $this->assertCount(1, preg_grep('/from "media"/', $queries));
+        // The builder's list of blocks, read once.
+        $this->assertCount(1, preg_grep('/from "cms_blocks"/', $queries));
+
+        $saved = $this->app->make(SectionRepository::class)->forPage(1);
+        $this->assertCount(15, $saved);
+        $this->assertSame('text-5', $saved[14]->children()[0]->children()[0]->anchor());
+        $this->assertSame(1, $saved[14]->children()[0]->children()[0]->column());
+        $this->assertNotNull(SectionRecord::query()->first()->created_at);
     }
 
     public function test_a_page_can_be_copied_and_kept_as_a_template(): void
