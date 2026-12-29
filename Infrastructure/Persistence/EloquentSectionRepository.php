@@ -27,21 +27,51 @@ final readonly class EloquentSectionRepository implements SectionRepository
     {
         $this->db->transaction(function () use ($pageId, $sections): void {
             SectionRecord::query()->where('page_id', $pageId)->delete();
-            $this->insert($pageId, null, $sections);
+            $this->insert($pageId, $sections);
             $this->db->afterCommit(fn () => $this->cache->flushTags("cms_pages:{$pageId}"));
         });
     }
 
-    /** @param list<Section> $sections */
-    private function insert(int $pageId, ?int $parentId, array $sections): void
+    /**
+     * One insert for each depth of nesting; the children need the IDs of their parents.
+     *
+     * @param  list<Section>  $sections
+     */
+    private function insert(int $pageId, array $sections): void
     {
-        foreach ($sections as $position => $section) {
-            $record = SectionRecord::query()->create([
-                'page_id' => $pageId, 'parent_id' => $parentId, 'column_index' => $section->column(), 'position' => $position + 1,
-                'type' => $section->type(), 'name' => $section->name(), 'anchor' => $section->anchor(),
-                'data' => $section->data(), 'is_active' => $section->isActive(),
-            ]);
-            $this->insert($pageId, (int) $record->id, $section->children());
+        $level = array_map(fn (Section $section, int $index) => [null, $index + 1, $section], $sections, array_keys($sections));
+
+        while ($level !== []) {
+            $rows = [];
+            foreach ($level as [$parentId, $position, $section]) {
+                $record = new SectionRecord([
+                    'page_id' => $pageId, 'parent_id' => $parentId, 'column_index' => $section->column(), 'position' => $position,
+                    'type' => $section->type(), 'name' => $section->name(), 'anchor' => $section->anchor(),
+                    'data' => $section->data(), 'is_active' => $section->isActive(),
+                ]);
+                $record->updateTimestamps();
+                $rows[] = $record->getAttributes();
+            }
+            foreach (array_chunk($rows, 500) as $chunk) {
+                SectionRecord::query()->insert($chunk);
+            }
+
+            $parents = array_filter($level, fn (array $item) => $item[2]->children() !== []);
+            if ($parents === []) {
+                return;
+            }
+
+            $ids = [];
+            foreach (SectionRecord::query()->where('page_id', $pageId)->get(['id', 'parent_id', 'position']) as $record) {
+                $ids[(int) $record->parent_id][(int) $record->position] = (int) $record->id;
+            }
+
+            $level = [];
+            foreach ($parents as [$parentId, $position, $section]) {
+                foreach ($section->children() as $index => $child) {
+                    $level[] = [$ids[(int) $parentId][$position], $index + 1, $child];
+                }
+            }
         }
     }
 

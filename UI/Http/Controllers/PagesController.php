@@ -12,6 +12,7 @@ use Cosmos\Cms\Application\Service\DuplicatePage;
 use Cosmos\Cms\Application\Service\SavePage;
 use Cosmos\Cms\Application\Service\SaveSections;
 use Cosmos\Cms\Domain\Exception\PageChanged;
+use Cosmos\Cms\Domain\Model\Page as CmsPage;
 use Cosmos\Cms\Domain\Repository\PageRepository;
 use Cosmos\Cms\UI\Form\PageForm;
 use Cosmos\Cms\UI\Section\SectionInput;
@@ -48,9 +49,7 @@ final readonly class PagesController
 
     public function edit(int $page): Page
     {
-        abort_if($this->records->find($page) === null, 404);
-
-        return $this->page($page);
+        return $this->page($this->records->find($page) ?? abort(404));
     }
 
     public function store(Request $request, FormHandler $forms, PageForm $form): RedirectResponse
@@ -77,10 +76,12 @@ final readonly class PagesController
         return redirect()->route('admin.cms-pages.index');
     }
 
-    private function page(?int $id): Page
+    private function page(?CmsPage $record): Page
     {
-        return AdminPage::make('admin_cms_pages_edit', $id === null ? __('New page') : (string) $this->records->find($id)?->title(), self::MENU)
-            ->tap(function (Layout $layout) use ($id): void {
+        $id = $record?->id();
+
+        return AdminPage::make('admin_cms_pages_edit', $record === null ? __('New page') : $record->title(), self::MENU)
+            ->tap(function (Layout $layout) use ($record, $id): void {
                 $layout->getBlock('cms.form')?->setData([
                     'record_id' => $id,
                     'action' => $id === null ? route('admin.cms-pages.store') : route('admin.cms-pages.update', $id),
@@ -93,11 +94,10 @@ final readonly class PagesController
 
                     return;
                 }
-                $page = $this->records->find($id);
-                $page?->isActive()
-                    ? $layout->getBlock('cms.view')?->setData('url', url($page->isHome() ? '/' : $page->identifier()))
+                $record->isActive()
+                    ? $layout->getBlock('cms.view')?->setData('url', url($record->isHome() ? '/' : $record->identifier()))
                     : $layout->structure()->remove('cms.view');
-                $page?->isHome()
+                $record->isHome()
                     ? $layout->structure()->remove('cms.delete')
                     : $layout->getBlock('cms.delete')?->setData('url', route('admin.cms-pages.destroy', $id));
             });

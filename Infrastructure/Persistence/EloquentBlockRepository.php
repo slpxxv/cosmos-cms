@@ -19,6 +19,16 @@ final class EloquentBlockRepository implements BlockRepository
         return $this->toDomain(BlockRecord::query()->where('code', $code)->first());
     }
 
+    /**
+     * @param  list<string>  $codes
+     * @return array<string, Block> keyed by code; unknown codes are left out
+     */
+    public function findManyByCode(array $codes): array
+    {
+        return BlockRecord::query()->whereIn('code', $codes)->get()
+            ->mapWithKeys(fn (BlockRecord $record) => [(string) $record->code => $this->toDomain($record)])->all();
+    }
+
     public function save(Block $block): Block
     {
         $record = $block->id() === null ? new BlockRecord : BlockRecord::query()->findOrFail($block->id());

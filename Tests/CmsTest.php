@@ -7,16 +7,24 @@ namespace Cosmos\Cms\Tests;
 use Cosmos\Cms\Application\Service\SaveBlock;
 use Cosmos\Cms\Application\Service\SavePage;
 use Cosmos\Cms\Application\Service\SaveSections;
+use Cosmos\Cms\Domain\Model\Section;
+use Cosmos\Cms\Domain\Repository\BlockRepository;
+use Cosmos\Cms\Domain\Repository\SectionRepository;
 use Cosmos\Cms\Infrastructure\Persistence\PageRecord;
 use Cosmos\Cms\Infrastructure\Persistence\SectionRecord;
 use Cosmos\Cms\UI\Section\VideoSection;
 use Cosmos\Framework\Testing\TestCase;
 use Cosmos\Framework\View\Area;
 use Cosmos\Framework\View\DesignContext;
+use Cosmos\Media\Application\Service\UploadMedia;
+use Cosmos\Media\Infrastructure\Persistence\EloquentMediaRepository;
 use Cosmos\User\Application\Service\AdminUserData;
 use Cosmos\User\Application\Service\SaveAdminUser;
 use Cosmos\User\Infrastructure\Persistence\AdminUserRecord;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 
 final class CmsTest extends TestCase
@@ -135,6 +143,41 @@ final class CmsTest extends TestCase
         $this->assertDatabaseMissing('cms_pages', ['heading' => 'Hello']);
     }
 
+    public function test_elements_are_validated_with_a_fixed_number_of_queries(): void
+    {
+        Storage::fake('public');
+        $this->signIn();
+        $file = UploadedFile::fake()->image('p.jpg', 40, 30);
+        $id = (string) $this->app->make(UploadMedia::class)->handle($file->getRealPath(), 'p.jpg')->id;
+        $this->app->make(SaveBlock::class)->handle(null, ['code' => 'b1', 'title' => 'B1', 'content' => 'x']);
+        $nodes = [];
+        foreach (range(1, 5) as $i) {
+            $nodes[] = $this->node('image', "image-{$i}", ['media_id' => $id, 'width' => '100', 'align' => 'left']);
+            $nodes[] = $this->node('block', "block-{$i}", ['code' => 'b1']);
+            $nodes[] = $this->node('row', "row-{$i}", ['padding' => 'none', 'height' => 'auto', 'vertical' => 'top'], [
+                $this->node('columns', "columns-{$i}", ['layout' => '1-1', 'gap' => 'none'], [
+                    ['column' => 1] + $this->node('text', "text-{$i}", ['content' => "Text {$i}"]),
+                ]),
+            ]);
+        }
+        DB::enableQueryLog();
+
+        $this->savePage(['revision' => SaveSections::revision([]), 'nodes' => $nodes])->assertSessionHasNoErrors();
+
+        $queries = array_column(DB::getQueryLog(), 'query');
+        $this->assertCount(1, preg_grep('/from "media"/', $queries));
+        // The builder's list of blocks, read once.
+        $this->assertCount(1, preg_grep('/from "cms_blocks"/', $queries));
+
+        // One insert for each depth of nesting.
+        $this->assertCount(3, preg_grep('/^insert into "cms_sections"/', $queries));
+        $saved = $this->app->make(SectionRepository::class)->forPage(1);
+        $this->assertCount(15, $saved);
+        $this->assertSame('text-5', $saved[14]->children()[0]->children()[0]->anchor());
+        $this->assertSame(1, $saved[14]->children()[0]->children()[0]->column());
+        $this->assertNotNull(SectionRecord::query()->first()->created_at);
+    }
+
     public function test_a_page_can_be_copied_and_kept_as_a_template(): void
     {
         $this->signIn();
@@ -163,6 +206,35 @@ final class CmsTest extends TestCase
         $pages->handle($page->id(), ['title' => 'Landing', 'identifier' => 'landing', 'content' => 'x', 'is_indexed' => false, 'layout' => 'empty']);
         $this->get('/landing')->assertOk()->assertSee('content="noindex, follow"', false)->assertDontSee('page-header', false);
         $this->get('/sitemap.xml')->assertDontSee('landing');
+    }
+
+    public function test_images_and_blocks_of_a_page_are_read_together(): void
+    {
+        Storage::fake('public');
+        $blocks = $this->app->make(SaveBlock::class);
+        $upload = $this->app->make(UploadMedia::class);
+        $sections = [];
+        foreach (range(1, 3) as $i) {
+            $blocks->handle(null, ['code' => "b{$i}", 'title' => "B{$i}", 'content' => "block {$i}"]);
+            $file = UploadedFile::fake()->image("p{$i}.jpg", 400, 300);
+            $media = $upload->handle($file->getRealPath(), "p{$i}.jpg", "alt {$i}");
+            $sections[] = new Section('image', "image {$i}", "image-{$i}", ['media_id' => (string) $media->id, 'width' => '100']);
+            $sections[] = new Section('block', "block {$i}", "block-{$i}", ['code' => "b{$i}"]);
+        }
+        $sections[] = new Section('text', 'text', 'text', ['content' => '{{block b1}} {{ block gone }}']);
+        $this->app->make(SaveSections::class)->handle(1, $sections);
+        DB::enableQueryLog();
+
+        $this->get('/')->assertOk()->assertSee('alt 1')->assertSee('alt 3')->assertSee('block 3');
+
+        $queries = array_column(DB::getQueryLog(), 'query');
+        // Framework 0.1.1 and older can only read media one by one.
+        $this->assertCount(method_exists(EloquentMediaRepository::class, 'findMany') ? 1 : 3, preg_grep('/from "media"/', $queries));
+        $this->assertCount(1, preg_grep('/from "cms_blocks"/', $queries));
+
+        $this->app->make(SaveBlock::class)->handle($this->app->make(BlockRepository::class)->findByCode('b2')->id(), ['code' => 'b2', 'title' => 'B2', 'content' => 'changed']);
+        $this->app->forgetScopedInstances();
+        $this->get('/')->assertHeader('X-Cosmos-Cache', 'MISS')->assertSee('changed');
     }
 
     public function test_video_addresses(): void
