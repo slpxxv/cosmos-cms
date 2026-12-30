@@ -76,7 +76,7 @@ final readonly class BlocksController
         try {
             $saved = $forms->submit($form, $id, $request->all());
         } catch (DomainException $e) {
-            $this->messages->error($e->getMessage());
+            $this->messages->exception($e);
 
             return back()->withInput();
         }

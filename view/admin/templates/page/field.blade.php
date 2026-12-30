@@ -1,10 +1,10 @@
 @php($value = old($field->name, $value))
-<div class="cms-field">
-    <label class="cms-field__label @if ($field->isRequired()) required @endif" for="{{ $field->name }}">{{ $field->label }}</label>
-    <div class="cms-field__control">
+<div class="form-row">
+    <label @class(['required' => $field->isRequired()]) for="{{ $field->name }}">{{ $field->label }}</label>
+    <div class="form-row__control">
         @if ($field->type === 'toggle')
-            <span class="cms-field__switch"><input type="hidden" name="{{ $field->name }}" value="0">
-            <input class="cms-switch" type="checkbox" role="switch" id="{{ $field->name }}" name="{{ $field->name }}" value="1" @checked((bool) $value)><span class="cms-switch__text" aria-hidden="true"><i>{{ __('Yes') }}</i><i>{{ __('No') }}</i></span></span>
+            <input type="hidden" name="{{ $field->name }}" value="0">
+            <label class="switch"><input class="cms-switch" type="checkbox" role="switch" id="{{ $field->name }}" name="{{ $field->name }}" value="1" @checked((bool) $value)><span class="switch__track"></span><span class="switch__text" aria-hidden="true"><i>{{ __('Yes') }}</i><i>{{ __('No') }}</i></span></label>
         @elseif ($field->type === 'textarea')
             <textarea class="input @error($field->name) is-invalid @enderror" id="{{ $field->name }}" name="{{ $field->name }}" rows="3" @readonly($field->readonly)>{{ $value }}</textarea>
         @elseif ($field->type === 'select' || $field->type === 'multiselect')

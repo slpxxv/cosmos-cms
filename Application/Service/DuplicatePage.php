@@ -23,7 +23,7 @@ final readonly class DuplicatePage
     /** The copy is disabled and gets an address of its own. */
     public function handle(int $id): Page
     {
-        $page = $this->pages->find($id) ?? throw new InvalidContent('Page not found.');
+        $page = $this->pages->find($id) ?? throw InvalidContent::because('Page not found.');
         $base = mb_substr($page->identifier(), 0, 180).'-copy';
         for ($n = 2, $identifier = $base; $this->pages->findByIdentifier($identifier) !== null; $n++) {
             $identifier = "{$base}-{$n}";

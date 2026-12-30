@@ -6,11 +6,11 @@ Pages, a page builder and reusable content blocks for [Cosmos](https://github.co
 
 ```bash
 composer config repositories.cosmos-cms vcs https://github.com/slpxxv/cosmos-cms.git
-composer require slpxxv/cosmos-cms:^0.1
+composer require slpxxv/cosmos-cms:^0.2
 php artisan cosmos:upgrade          # with React also: npm run build
 ```
 
-Requires PHP 8.4 and `slpxxv/cosmos-framework` `^0.1`.
+Requires PHP 8.4 and `slpxxv/cosmos-framework` `^0.2`.
 
 ## Pages
 
@@ -39,6 +39,10 @@ Insert a block into content with `{{block code}}`, or into a layout:
 ```json
 {"block": "footer.contact", "class": "Cosmos\\Cms\\UI\\Block\\CmsBlock", "component": "Cosmos_Cms::Content", "args": {"code": "contact"}}
 ```
+
+## Translations
+
+Texts are written in English; `i18n/pl.json` holds the Polish ones. They can be changed in *System → Configuration → Translations*. A script of the administration gets its texts from `UI/Block/ScriptTexts.php`: add a new `t('...')` there too, a test compares the lists.
 
 ## Custom Elements
 

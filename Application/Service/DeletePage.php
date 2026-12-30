@@ -20,7 +20,7 @@ final readonly class DeletePage
     public function handle(int $id): void
     {
         if ($this->pages->find($id)?->isHome()) {
-            throw new InvalidContent('The home page cannot be deleted.');
+            throw InvalidContent::because('The home page cannot be deleted.');
         }
 
         $this->db->transaction(function () use ($id): void {

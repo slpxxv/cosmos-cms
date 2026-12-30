@@ -2,6 +2,8 @@
     'use strict';
     const cfg = JSON.parse(document.getElementById('pb-data').textContent);
     const byId = (id) => document.getElementById(id);
+    // the texts of this file in the language of the administrator; the English text is the key
+    const t = (text, values = {}) => (cfg.texts[text] ?? text).replace(/:([a-z]+)/g, (found, name) => values[name] ?? found);
     const root = byId('pb'), form = root.closest('form'), output = byId('cms-sections'), stage = byId('pb-stage'), tree = byId('pb-tree'), settings = byId('pb-settings'), statusLine = byId('pb-status');
     const types = Object.fromEntries(cfg.types.map((type) => [type.code, type]));
     const el = (tag, props = {}, ...children) => {
@@ -85,7 +87,7 @@
         schedule(0);
     }
 
-    const slug = (text) => text.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^[^a-z]+|-+$/g, '').slice(0, 56);
+    const slug = (text) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\u0142/g, 'l').replace(/[^a-z0-9]+/g, '-').replace(/^[^a-z]+|-+$/g, '').slice(0, 56);
     function freeAnchor(base, except) {
         const used = new Set(all().filter((node) => node !== except).map((node) => node.anchor));
         let anchor = base || 'element', n = 2;
@@ -120,7 +122,7 @@
     }
     function describe(node) {
         const parent = parentOf(node.uid), list = listOf(node);
-        return `${node.name}: position ${list.indexOf(node) + 1} of ${list.length}${parent ? `, ${parent.name}` : ''}`;
+        return `${t(':name: position :position of :total', { name: node.name, position: list.indexOf(node) + 1, total: list.length })}${parent ? `, ${parent.name}` : ''}`;
     }
 
     const after = (node) => { const parent = parentOf(node.uid), list = listOf(node); return { parent: parent?.uid ?? null, column: parent ? columnOf(parent, node) : 0, before: list[list.indexOf(node) + 1]?.uid ?? null }; };
@@ -142,7 +144,7 @@
         change(null, () => { put(node, place); settleAnchors(node); selected = node.uid; });
         drawSettings();
         reveal = true;
-        say(`Added ${describe(node)}`);
+        say(t('Added: :what', { what: describe(node) }));
     }
 
     function relocate(uid, place) {
@@ -153,7 +155,7 @@
         if (JSON.stringify(nodes) === before) { past.pop(); draw(); return; }
         drawSettings();
         reveal = true;
-        say(`Moved ${describe(node)}`);
+        say(t('Moved: :what', { what: describe(node) }));
     }
 
     // one step up or down; at the end of its place the element goes on to the next one, then out of the parent
@@ -181,8 +183,8 @@
         if (name === 'more') add(types[node.type].slots.accepts[0], { parent: uid, column: 0, before: null });
         if (name === 'up') step(uid, -1);
         if (name === 'down') step(uid, 1);
-        if (name === 'hide') { change(null, () => { node.active = !node.active; }); drawSettings(); say(node.active ? `${node.name} is visible` : `${node.name} is hidden`); }
-        if (name === 'delete') { change(null, () => { take(uid); selected = null; }); drawSettings(); say(`Deleted ${node.name}. Undo brings it back.`); }
+        if (name === 'hide') { change(null, () => { node.active = !node.active; }); drawSettings(); say(t(node.active ? ':name is visible' : ':name is hidden', { name: node.name })); }
+        if (name === 'delete') { change(null, () => { take(uid); selected = null; }); drawSettings(); say(t('Deleted: :name. Undo brings it back.', { name: node.name })); }
         if (name === 'copy') {
             const copy = (item) => ({ ...structuredClone(item), uid: `n${++counter}`, children: item.children.map(copy) });
             const twin = copy(node);
@@ -194,7 +196,7 @@
             });
             drawSettings();
             reveal = true;
-            say(`Added ${describe(twin)}`);
+            say(t('Added: :what', { what: describe(twin) }));
         }
     }
 
@@ -210,7 +212,7 @@
     for (const type of cfg.types) if (type.listed) (groups[type.group] ??= []).push(type);
     for (const [name, list] of Object.entries(groups)) {
         byId('pb-types').append(el('details', { className: 'pb__group', open: true }, el('summary', { textContent: name }), el('div', { className: 'pb__types' }, ...list.map((type) => {
-            const button = el('button', { type: 'button', className: 'pb__type', draggable: true, title: 'Drag onto the page, or click to add' }, svg(type.icon), type.label);
+            const button = el('button', { type: 'button', className: 'pb__type', draggable: true, title: t('Drag onto the page, or click to add') }, svg(type.icon), type.label);
             button.addEventListener('click', () => add(type.code));
             dragSource(button, () => ({ code: type.code }));
             return button;
@@ -255,7 +257,7 @@
 
     const failed = (node) => Object.keys(errors).some((key) => key.startsWith(`${node.uid}.`));
     function treeItem(node, parent) {
-        const button = el('button', { type: 'button', textContent: node.name || types[node.type]?.label || node.type, draggable: true, title: types[node.type]?.label ?? 'The module of this element is disabled' });
+        const button = el('button', { type: 'button', textContent: node.name || types[node.type]?.label || node.type, draggable: true, title: types[node.type]?.label ?? t('The module of this element is disabled') });
         button.dataset.uid = node.uid;
         if (node.uid === selected) button.setAttribute('aria-current', 'true');
         button.addEventListener('click', () => select(node.uid, true));
@@ -285,7 +287,7 @@
         const slots = slotsOf(node);
         if (slots.length) {
             item.append(el('ol', {}, ...slots.map((name, column) => {
-                const label = el('div', { className: 'pb__column', textContent: name || (inColumn(node, column).length ? '' : 'Empty') });
+                const label = el('div', { className: 'pb__column', textContent: name || (inColumn(node, column).length ? '' : t('Empty')) });
                 label.addEventListener('dragover', (event) => {
                     clearMarks();
                     if (!drag || !fits(drag, node.uid)) return;
@@ -311,7 +313,7 @@
             output.value = next;
             output.dispatchEvent(new Event('input', { bubbles: true }));
         }
-        if (!statusLine.classList.contains('is-error')) status(dirty() ? 'Changed. Close Page Builder and save the page to publish.' : '');
+        if (!statusLine.classList.contains('is-error')) status(dirty() ? t('Changed. Close Page Builder and save the page to publish.') : '');
         mark();
     }
     function status(text, error = false) {
@@ -332,7 +334,7 @@
             item.dataset.act = name;
             return item;
         };
-        const nameField = control({ name: '#name', label: 'Name', type: 'text', required: true, comment: 'Shown in the structure. A theme may use it in the menu.' }, node.name, (value) => {
+        const nameField = control({ name: '#name', label: t('Name'), type: 'text', required: true, comment: t('Shown in the structure. A theme may use it in the menu.') }, node.name, (value) => {
             node.name = value;
             if (node.auto && slug(value)) {
                 node.anchor = freeAnchor(slug(value), node);
@@ -340,11 +342,11 @@
                 if (input) input.value = node.anchor;
             }
         }, node);
-        const anchorField = control({ name: '#anchor', label: 'Anchor', type: 'text', required: true, comment: 'The part of the address after "#". Unique on the page.' }, node.anchor, (value) => { node.anchor = value; node.auto = false; }, node);
+        const anchorField = control({ name: '#anchor', label: t('Anchor'), type: 'text', required: true, comment: t('The part of the address after "#". Unique on the page.') }, node.anchor, (value) => { node.anchor = value; node.auto = false; }, node);
         const fields = (type?.fields ?? []).map((field) => control(field, node.data[field.name] ?? '', (value) => { node.data[field.name] = value; }, node));
-        const advanced = el('details', { className: 'pb__more', open: Boolean(type?.standalone) }, el('summary', { textContent: 'Name and anchor' }), nameField, anchorField);
+        const advanced = el('details', { className: 'pb__more', open: Boolean(type?.standalone) }, el('summary', { textContent: t('Name and anchor') }), nameField, anchorField);
         const parents = parentsOf(node.uid), shut = el('button', { type: 'button', className: 'pb__icon' }, svg('close'));
-        shut.setAttribute('aria-label', 'Close settings');
+        shut.setAttribute('aria-label', t('Close settings'));
         shut.addEventListener('click', () => { panel = false; drawSettings(); });
         settings.replaceChildren(
             el('div', { className: 'pb__head' }, el('h2', { textContent: type?.label ?? node.type }), shut),
@@ -353,8 +355,8 @@
                 link.addEventListener('click', () => select(parent.uid, true));
                 return [link, ' › '];
             }), node.name)] : []),
-            el('div', { className: 'pb__actions' }, button('up', '↑ Up', !canStep(node, -1)), button('down', '↓ Down', !canStep(node, 1)), button('copy', 'Duplicate'), button('hide', node.active ? 'Hide' : 'Show'), button('delete', 'Delete')),
-            ...(type ? [] : [el('p', { textContent: 'The module of this element is disabled. The page cannot be saved until it is enabled or the element is deleted.' })]),
+            el('div', { className: 'pb__actions' }, button('up', `↑ ${t('Up')}`, !canStep(node, -1)), button('down', `↓ ${t('Down')}`, !canStep(node, 1)), button('copy', t('Duplicate')), button('hide', node.active ? t('Hide') : t('Show')), button('delete', t('Delete'))),
+            ...(type ? [] : [el('p', { textContent: t('The module of this element is disabled. The page cannot be saved until it is enabled or the element is deleted.') })]),
             ...(type?.standalone ? [advanced, ...fields] : [...fields, advanced]),
         );
     }
@@ -365,16 +367,16 @@
         const label = el('label', { htmlFor: id, textContent: field.label + (field.required ? ' *' : '') });
         let input;
         if (field.type === 'select' || field.type === 'toggle') {
-            const options = field.type === 'toggle' ? [['0', 'No'], ['1', 'Yes']] : field.options;
+            const options = field.type === 'toggle' ? [['0', t('No')], ['1', t('Yes')]] : field.options;
             input = el('select', { className: 'select' }, ...(field.type === 'select' && !options.some(([key]) => key === value) ? [el('option', { value: '', textContent: '—' })] : []), ...options.map(([key, text]) => el('option', { value: key, textContent: text })));
             input.value = value || (field.type === 'toggle' ? '0' : '');
             input.addEventListener('change', () => { update(input.value); });
             box.append(label, input);
         } else if (field.type === 'color') {
             input = el('input', { type: 'color', value: value || '#ffffff' });
-            const clear = el('button', { type: 'button', className: 'btn', textContent: value ? 'Clear' : 'Not set', disabled: !value });
-            input.addEventListener('input', () => { update(input.value); clear.disabled = false; clear.textContent = 'Clear'; });
-            clear.addEventListener('click', () => { update(''); clear.disabled = true; clear.textContent = 'Not set'; });
+            const clear = el('button', { type: 'button', className: 'btn', textContent: value ? t('Clear') : t('Not set'), disabled: !value });
+            input.addEventListener('input', () => { update(input.value); clear.disabled = false; clear.textContent = t('Clear'); });
+            clear.addEventListener('click', () => { update(''); clear.disabled = true; clear.textContent = t('Not set'); });
             box.append(label, el('div', { className: 'pb__color' }, input, clear));
         } else if (field.type === 'image') {
             box.append(el('span', { className: 'pb__label', textContent: field.label }), images(value, update));
@@ -414,8 +416,8 @@
             item.addEventListener('click', action);
             return item;
         };
-        const address = el('input', { className: 'input input--small', placeholder: 'https://… then Enter', hidden: true });
-        address.setAttribute('aria-label', 'Link address');
+        const address = el('input', { className: 'input input--small', placeholder: t('https://… then Enter'), hidden: true });
+        address.setAttribute('aria-label', t('Link address'));
         let range = null;
         address.addEventListener('keydown', (event) => {
             if (event.key !== 'Enter' && event.key !== 'Escape') return;
@@ -426,7 +428,7 @@
             if (range) { selection.removeAllRanges(); selection.addRange(range); }
             if (event.key === 'Enter' && /^(https?:\/\/|mailto:|tel:|\/|#)/i.test(address.value)) run('createLink', address.value);
         });
-        const html = tool('HTML', 'Edit HTML', () => {
+        const html = tool('HTML', t('Edit HTML'), () => {
             source.hidden = !source.hidden;
             area.hidden = !source.hidden;
             if (source.hidden) area.innerHTML = clean(source.value); else source.value = area.innerHTML;
@@ -437,10 +439,10 @@
         area.addEventListener('paste', (event) => { event.preventDefault(); document.execCommand('insertText', false, event.clipboardData.getData('text/plain')); });
         source.addEventListener('input', () => update(source.value));
         return [el('div', { className: 'pb__tools' },
-            tool('B', 'Bold', () => run('bold')), tool('I', 'Italic', () => run('italic')), tool('H3', 'Heading', () => run('formatBlock', 'h3')), tool('¶', 'Paragraph', () => run('formatBlock', 'p')),
-            tool('•', 'List', () => run('insertUnorderedList')), tool('1.', 'Numbered list', () => run('insertOrderedList')),
-            tool('Link', 'Link', () => { range = getSelection().rangeCount ? getSelection().getRangeAt(0).cloneRange() : null; address.hidden = false; address.value = ''; address.focus(); }),
-            tool('✕', 'Clear formatting', () => { run('removeFormat'); run('unlink'); }), html, address), area, source];
+            tool('B', t('Bold'), () => run('bold')), tool('I', t('Italic'), () => run('italic')), tool('H3', t('Heading'), () => run('formatBlock', 'h3')), tool('¶', t('Paragraph'), () => run('formatBlock', 'p')),
+            tool('•', t('List'), () => run('insertUnorderedList')), tool('1.', t('Numbered list'), () => run('insertOrderedList')),
+            tool(t('Link'), t('Link'), () => { range = getSelection().rangeCount ? getSelection().getRangeAt(0).cloneRange() : null; address.hidden = false; address.value = ''; address.focus(); }),
+            tool('✕', t('Clear formatting'), () => { run('removeFormat'); run('unlink'); }), html, address), area, source];
     }
     // the editor itself must not run what the HTML contains
     function clean(html) {
@@ -453,9 +455,9 @@
     }
 
     function images(value, update) {
-        const grid = el('div', { className: 'pb__images' }), note = el('small', { textContent: 'Loading…' });
+        const grid = el('div', { className: 'pb__images' }), note = el('small', { textContent: t('Loading…') });
         const list = () => {
-            note.textContent = media.length ? '' : 'The media library has no images yet.';
+            note.textContent = media.length ? '' : t('The media library has no images yet.');
             grid.replaceChildren(...media.map((image) => {
                 const item = el('button', { type: 'button', title: image.name }, el('img', { src: image.url, alt: image.name, loading: 'lazy' }));
                 item.setAttribute('aria-pressed', String(image.id === value));
@@ -465,20 +467,20 @@
         };
         const load = async () => { media = await (await fetch(cfg.urls.media, { headers: { Accept: 'application/json' } })).json(); list(); };
         const file = el('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp,image/gif' });
-        file.setAttribute('aria-label', 'Upload an image');
+        file.setAttribute('aria-label', t('Upload an image'));
         file.addEventListener('change', async () => {
             const body = new FormData(), known = new Set((media ?? []).map((image) => image.id));
             body.append('files[]', file.files[0]);
-            note.textContent = 'Uploading…';
+            note.textContent = t('Uploading…');
             try {
                 await fetch(cfg.urls.upload, { method: 'POST', body, headers: { 'X-CSRF-TOKEN': cfg.token } });
                 await load();
                 const fresh = media.find((image) => !known.has(image.id));
-                if (fresh) { value = fresh.id; update(value); list(); } else note.textContent = 'The file was not accepted. Use JPEG, PNG, WebP or GIF within the size limit.';
-            } catch { note.textContent = 'Uploading failed.'; }
+                if (fresh) { value = fresh.id; update(value); list(); } else note.textContent = t('The file was not accepted. Use JPEG, PNG, WebP or GIF within the size limit.');
+            } catch { note.textContent = t('Uploading failed.'); }
             file.value = '';
         });
-        media ? list() : load().catch(() => { note.textContent = 'The images could not be loaded.'; });
+        media ? list() : load().catch(() => { note.textContent = t('The images could not be loaded.'); });
         return el('div', {}, grid, file, note);
     }
 
@@ -504,7 +506,7 @@
             if (!response.ok) throw new Error(response.status);
             show(await response.text());
         } catch (error) {
-            if (mine === sequence) status(['401', '419'].includes(error.message) ? 'You were signed out. Sign in in another tab, then try again.' : 'The preview could not be drawn.', true);
+            if (mine === sequence) status(['401', '419'].includes(error.message) ? t('You were signed out. Sign in in another tab, then try again.') : t('The preview could not be drawn.'), true);
         }
     }
     // everything except the contents of the top-level elements; while it stays the same, the page is patched, not reloaded
@@ -525,7 +527,7 @@
             return;
         }
         shown = next;
-        const old = frame, fresh = el('iframe', { title: 'Page preview', className: 'is-loading', srcdoc: html });
+        const old = frame, fresh = el('iframe', { title: t('Page preview'), className: 'is-loading', srcdoc: html });
         fresh.dataset.loading = '1';
         frame = fresh;
         fresh.addEventListener('load', () => {
@@ -567,7 +569,7 @@
         [data-cms-id].pb-on{outline:3px solid #0f9d8f!important;outline-offset:-3px}
         [data-cms-edit]{cursor:text}[contenteditable]{outline:2px solid #0f9d8f!important;outline-offset:2px}
         [data-cms-column]{min-height:4rem}[data-cms-flow=x]{min-height:0}[data-cms-column]:empty{min-height:4rem;outline:2px dashed #8a8d95;outline-offset:-2px}
-        [data-cms-column]:empty::after{content:'Drag elements here';display:grid;place-items:center;min-height:4rem;font:14px system-ui;opacity:.7}
+        [data-cms-column]:empty::after{content:${JSON.stringify(t('Drag elements here'))};display:grid;place-items:center;min-height:4rem;font:14px system-ui;opacity:.7}
         #pb-tag,#pb-drop{all:initial;position:fixed;z-index:2147483000;box-sizing:border-box}
         #pb-tag{display:flex;gap:1px;padding:3px;background:#1a1b1f;border-radius:17px;transform-origin:0 0}
         #pb-tag :is(button,span){all:unset;box-sizing:border-box;display:flex;align-items:center;gap:4px;height:28px;padding:0 7px;border-radius:14px;color:#fff;font:600 12px system-ui;cursor:pointer;white-space:nowrap}
@@ -677,10 +679,10 @@
             tag = doc.createElement('div');
             tag.id = 'pb-tag';
             tag.dataset.key = key;
-            const handle = Object.assign(doc.createElement('span'), { draggable: true, title: 'Drag to move' });
+            const handle = Object.assign(doc.createElement('span'), { draggable: true, title: t('Drag to move') });
             handle.append(svg('grip', doc), node.name);
             dragSource(handle, () => ({ uid: node.uid }));
-            tag.append(handle, ...[['settings', 'gear', 'Settings'], ...(parent ? [['parent', 'parent', `Select ${parent.name}`]] : []), ...(extra ? [['more', 'more', `Add ${types[extra[0]]?.label ?? ''}`]] : []), ['up', 'up', 'Move up'], ['down', 'down', 'Move down'], ['copy', 'copy', 'Duplicate'], ['hide', 'hide', 'Hide'], ['delete', 'delete', 'Delete']].map(([name, icon, title]) => {
+            tag.append(handle, ...[['settings', 'gear', t('Settings')], ...(parent ? [['parent', 'parent', t('Select: :name', { name: parent.name })]] : []), ...(extra ? [['more', 'more', t('Add: :name', { name: types[extra[0]]?.label ?? '' })]] : []), ['up', 'up', t('Move up')], ['down', 'down', t('Move down')], ['copy', 'copy', t('Duplicate')], ['hide', 'hide', t('Hide')], ['delete', 'delete', t('Delete')]].map(([name, icon, title]) => {
                 const item = Object.assign(doc.createElement('button'), { type: 'button', title });
                 item.append(svg(icon, doc));
                 item.dataset.act = name;
@@ -732,7 +734,7 @@
     async function ask(url, options = {}) {
         const response = await fetch(url, { headers, ...options });
         const body = await response.json().catch(() => null);
-        if (!response.ok) throw new Error(response.status === 422 ? Object.values(body?.errors ?? {})[0]?.[0] ?? body?.message : [401, 419].includes(response.status) ? 'You were signed out. Sign in in another tab, then try again.' : 'The server returned an error.');
+        if (!response.ok) throw new Error(response.status === 422 ? Object.values(body?.errors ?? {})[0]?.[0] ?? body?.message : [401, 419].includes(response.status) ? t('You were signed out. Sign in in another tab, then try again.') : t('The server returned an error.'));
         return body;
     }
     function showDialog(title, ...content) {
@@ -743,37 +745,37 @@
     }
     byId('pb-keep').addEventListener('click', () => {
         const name = el('input', { className: 'input', maxLength: 191 }), problem = el('p', { className: 'pb__error', role: 'alert' });
-        name.setAttribute('aria-label', 'Template name');
+        name.setAttribute('aria-label', t('Template name'));
         const keep = async () => {
-            if (!name.value.trim()) { problem.textContent = 'Give the template a name.'; name.focus(); return; }
+            if (!name.value.trim()) { problem.textContent = t('Give the template a name.'); name.focus(); return; }
             try {
                 await ask(cfg.urls.templates, { method: 'POST', body: JSON.stringify({ name: name.value, nodes }) });
                 dialog.close();
-                status(`Template "${name.value.trim()}" was saved.`);
+                status(t('Template ":name" was saved.', { name: name.value.trim() }));
             } catch (error) { problem.textContent = error.message; }
         };
         name.addEventListener('keydown', (event) => { if (event.key === 'Enter') keep(); });
-        showDialog('Save as Template', el('label', { className: 'pb__label', textContent: 'Name' }), name, problem, el('div', { className: 'pb__end' }, dialogButton('Cancel', false, () => dialog.close()), dialogButton('Save', true, keep)));
+        showDialog(t('Save as Template'), el('label', { className: 'pb__label', textContent: t('Name') }), name, problem, el('div', { className: 'pb__end' }, dialogButton(t('Cancel'), false, () => dialog.close()), dialogButton(t('Save'), true, keep)));
         name.focus();
     });
     byId('pb-apply').addEventListener('click', async () => {
-        const problem = el('p', { className: 'pb__error', role: 'alert' }), list = el('ul', { className: 'pb__list' }), end = el('div', { className: 'pb__end' }, dialogButton('Close', false, () => dialog.close()));
-        const note = el('p', { className: 'muted', textContent: 'Loading…' });
-        showDialog('Apply Template', note, list, problem, end);
+        const problem = el('p', { className: 'pb__error', role: 'alert' }), list = el('ul', { className: 'pb__list' }), end = el('div', { className: 'pb__end' }, dialogButton(t('Close'), false, () => dialog.close()));
+        const note = el('p', { className: 'muted', textContent: t('Loading…') });
+        showDialog(t('Apply Template'), note, list, problem, end);
         const load = async () => {
             const templates = await ask(cfg.urls.templates);
-            note.textContent = templates.length ? 'The template replaces everything on the page. Undo brings it back.' : 'There are no templates yet. Build a page and choose Save as Template.';
+            note.textContent = templates.length ? t('The template replaces everything on the page. Undo brings it back.') : t('There are no templates yet. Build a page and choose Save as Template.');
             list.replaceChildren(...templates.map((template) => {
                 const count = template.nodes.flatMap(function deep(node) { return [node, ...node.children.flatMap(deep)]; }).length;
-                const remove = dialogButton('Delete', false, async () => {
-                    if (remove.textContent === 'Delete') { remove.textContent = 'Really delete?'; return; }
+                const remove = dialogButton(t('Delete'), false, async () => {
+                    if (remove.textContent === t('Delete')) { remove.textContent = t('Really delete?'); return; }
                     try { await ask(`${cfg.urls.templates}/${template.id}`, { method: 'DELETE' }); await load(); } catch (error) { problem.textContent = error.message; }
                 });
-                return el('li', {}, el('span', {}, template.name, el('small', { textContent: count === 1 ? '1 element' : `${count} elements` })), remove, dialogButton('Apply', true, () => {
+                return el('li', {}, el('span', {}, template.name, el('small', { textContent: t('Elements: :count', { count }) })), remove, dialogButton(t('Apply'), true, () => {
                     change(null, () => { nodes = template.nodes.map(adopt); selected = null; });
                     drawSettings();
                     dialog.close();
-                    say(`Applied ${template.name}`);
+                    say(t('Applied: :name', { name: template.name }));
                 }));
             }));
         };
@@ -813,7 +815,7 @@
     if (broken) {
         selected = get(broken.split('.')[0])?.uid ?? null;
         panel = reveal = true;
-        status(`Not saved. ${errors[broken][0]}`, true);
+        status(t('Not saved. :error', { error: errors[broken][0] }), true);
         draw();
     }
     drawSettings();
