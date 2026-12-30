@@ -11,3 +11,4 @@ Requires `slpxxv/cosmos-framework` `^0.2`.
 - Saving in Page Builder looks up images and block options once instead of once for each element.
 - Elements of a page are inserted one depth of nesting at a time. The inserts no longer fire Eloquent model events of `SectionRecord`.
 - The page edit screen reads the page fewer times.
+- The page form and Page Builder look like the rest of the administration of framework 0.2.
