@@ -6,7 +6,7 @@ Pages, a page builder and reusable content blocks for [Cosmos](https://github.co
 
 ```bash
 composer config repositories.cosmos-cms vcs https://github.com/slpxxv/cosmos-cms.git
-composer require slpxxv/cosmos-cms:^0.1
+composer require slpxxv/cosmos-cms:^0.2
 php artisan cosmos:upgrade          # with React also: npm run build
 ```
 
